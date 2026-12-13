@@ -5,9 +5,7 @@
 {% block stylesheets %}
     {{ parent() }}
 
-    <style>
-        {% include '@Admin/borrow/borrow.css' %}
-    </style>
+    <link rel="stylesheet" href="{{ asset('styles/admin-borrow.css') }}">
 {% endblock %}
 
 {% block content %}
