@@ -7,18 +7,14 @@
         <div class="ba-table-heading">
 
             <div class="ba-table-heading-icon">
-
                 <i class="fa-solid fa-list-check"></i>
-
             </div>
 
             <div>
 
                 <h2 class="ba-table-title"
                     id="borrowing-records-title">
-
                     Borrowing Records
-
                 </h2>
 
                 <p class="ba-table-description">
@@ -30,15 +26,166 @@
         </div>
 
         <div class="ba-database-label">
-
             <i class="fa-solid fa-database"></i>
-
             Borrow Database
-
         </div>
 
     </div>
 
+    {# =====================================================
+       BORROW RECORDS FILTERS
+    ===================================================== #}
+
+    <form method="get"
+          action="{{ path('app_admin_borrows') }}"
+          class="ba-filter-toolbar"
+          data-turbo="false">
+
+        {% set filterOptions = {
+            'role': {
+                'label': 'Member role',
+                'icon': 'fa-users',
+                'placeholder': 'All roles',
+                'options': {
+                    'student': 'Student',
+                    'lecturer': 'Lecturer'
+                }
+            },
+            'status': {
+                'label': 'Borrow status',
+                'icon': 'fa-bookmark',
+                'placeholder': 'All statuses',
+                'options': {
+                    'borrowed': 'Borrowed',
+                    'extended': 'Extended',
+                    'overdue': 'Overdue',
+                    'returned': 'Returned'
+                }
+            },
+            'fee': {
+                'label': 'Late fee',
+                'icon': 'fa-coins',
+                'placeholder': 'All payments',
+                'options': {
+                    'unpaid': 'Outstanding',
+                    'settled': 'Settled',
+                    'none': 'No late fee'
+                }
+            }
+        } %}
+
+        {% for key, config in filterOptions %}
+
+            <div class="ba-filter-field">
+
+                <label for="borrow-filter-{{ key }}">
+                    {{ config.label }}
+                </label>
+
+                <div class="ba-filter-input ba-filter-select">
+
+                    <i class="fa-solid {{ config.icon }} ba-filter-icon"
+                       aria-hidden="true"></i>
+
+                    <select id="borrow-filter-{{ key }}"
+                            name="{{ key }}">
+
+                        <option value="">
+                            {{ config.placeholder }}
+                        </option>
+
+                        {% for value, caption in config.options %}
+
+                            <option value="{{ value }}"
+                                {{ filters[key]|default('') == value ? 'selected' : '' }}>
+                                {{ caption }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <i class="fa-solid fa-chevron-down ba-filter-chevron"
+                       aria-hidden="true"></i>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+        <div class="ba-filter-divider"
+             aria-hidden="true"></div>
+
+        <div class="ba-filter-field">
+
+            <label for="borrow-filter-from">
+                Borrowed from
+            </label>
+
+            <div class="ba-filter-input">
+
+                <i class="fa-regular fa-calendar ba-filter-icon"
+                   aria-hidden="true"></i>
+
+                <input type="date"
+                       id="borrow-filter-from"
+                       name="from"
+                       value="{{ filters.from|default('') }}">
+
+            </div>
+
+        </div>
+
+        <div class="ba-filter-field">
+
+            <label for="borrow-filter-to">
+                Borrowed to
+            </label>
+
+            <div class="ba-filter-input">
+
+                <i class="fa-regular fa-calendar ba-filter-icon"
+                   aria-hidden="true"></i>
+
+                <input type="date"
+                       id="borrow-filter-to"
+                       name="to"
+                       value="{{ filters.to|default('') }}">
+
+            </div>
+
+        </div>
+
+        <div class="ba-filter-actions">
+
+            <button type="submit"
+                    class="ba-btn ba-btn-primary ba-filter-apply">
+
+                <i class="fa-solid fa-filter"
+                   aria-hidden="true"></i>
+
+                <span>Apply filters</span>
+
+            </button>
+
+            <a href="{{ path('app_admin_borrows') }}"
+               class="ba-btn ba-btn-secondary ba-filter-reset">
+
+                <i class="fa-solid fa-rotate-left"
+                   aria-hidden="true"></i>
+
+                <span>Reset</span>
+
+            </a>
+
+        </div>
+
+    </form>
+
+    {# =====================================================
+       BORROW RECORDS DATATABLE
+    ===================================================== #}
 
     <div class="ba-table-body" id="borrow-table-container">
 

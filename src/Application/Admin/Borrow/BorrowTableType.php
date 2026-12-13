@@ -27,6 +27,7 @@ final readonly class BorrowTableType implements DataTableTypeInterface
     public function configure(DataTable $dataTable, array $options): void
     {
         $now = new DateTimeImmutable();
+        $matchingIds = $options['matchingIds'] ?? null;
         $filterUserId = isset($options['userId']) ? (int) $options['userId'] : null;
 
         $dataTable
@@ -43,15 +44,14 @@ final readonly class BorrowTableType implements DataTableTypeInterface
                 'render' => static function (?string $value, Borrow $borrow): string {
                     $roles = $borrow->user->getRoles();
                     $roleBadge = match (true) {
-                        in_array('ROLE_LECTURER', $roles, true) => '<span class="badge rounded-pill text-bg-info text-dark ms-1">Lecturer</span>',
-                        in_array('ROLE_STUDENT', $roles, true) => '<span class="badge rounded-pill text-bg-dark border border-secondary text-light ms-1">Student</span>',
+                        in_array('ROLE_LECTURER', $roles, true) => '<span class="badge ba-role-lecturer">Lecturer</span>',
+                        in_array('ROLE_STUDENT', $roles, true) => '<span class="badge ba-role-student">Student</span>',
                         default => '',
                     };
 
                     return sprintf(
-                        '<div class="d-flex align-items-center flex-wrap gap-1">
-                            <span class="fw-medium">%s</span>
-                            <span class="text-secondary small">(#%d)</span>
+                        '<div class="ba-member-cell">
+                            <div class="ba-member-name-line"><span class="fw-medium">%s</span> <span class="text-secondary small">(#%d)</span></div>
                             %s
                         </div>',
                         htmlspecialchars($borrow->user->username, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
@@ -62,9 +62,10 @@ final readonly class BorrowTableType implements DataTableTypeInterface
             ])
             ->add('book', TextColumn::class, [
                 'label' => 'Book',
-                'field' => 'bk.id',
+                'field' => 'pa.name',
                 'render' => static fn (?string $value, Borrow $borrow): string => sprintf(
-                    'Book #%d',
+                    '<div class="fw-medium">%s</div><small class="text-secondary">Copy #%d</small>',
+                    htmlspecialchars($value ?? 'Untitled book', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                     (int) $borrow->book->id
                 ),
             ])
@@ -99,12 +100,12 @@ final readonly class BorrowTableType implements DataTableTypeInterface
 
                     $badgeClass = match ($status->value) {
                         'overdue' => 'danger',
-                        'extended' => 'info text-dark',
+                        'extended' => 'info ba-status-extended',
                         'returned' => 'secondary',
                         default => 'primary',
                     };
 
-                    $overdueSuffix = $daysOverdue > 0
+                    $overdueSuffix = $status->value === 'overdue' && $daysOverdue > 0
                         ? sprintf(' <span class="text-danger small fw-medium">(%dd)</span>', $daysOverdue)
                         : '';
 
@@ -150,7 +151,7 @@ final readonly class BorrowTableType implements DataTableTypeInterface
                     $remaining = $this->feeCalculator->calculateRemainingBalance($borrow, $now);
                     $buttons = [];
 
-                    if ($borrow->isActive()) {
+                    if ($borrow->isActive() && $remaining === '0.00') {
                         if (!$borrow->isOverdue($now)) {
                             $extendUrl = $this->urlGenerator->generate('api_borrow_extend', ['id' => $borrow->id]);
                             $buttons[] = sprintf(
@@ -169,13 +170,15 @@ final readonly class BorrowTableType implements DataTableTypeInterface
                     if ($remaining !== '0.00') {
                         $feeUrl = $this->urlGenerator->generate('api_borrow_late_fee', ['id' => $borrow->id]);
                         $buttons[] = sprintf(
-                            '<button type="button" class="btn btn-sm btn-warning js-fee-action" data-url="%s" data-action="pay" data-amount="%s">Pay</button>',
+                            '<button type="button" class="btn btn-sm btn-warning js-fee-action" data-url="%s" data-action="pay" data-active="%s" data-amount="%s">Pay</button>',
                             htmlspecialchars($feeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                            $borrow->isActive() ? '1' : '0',
                             htmlspecialchars($remaining, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                         );
                         $buttons[] = sprintf(
-                            '<button type="button" class="btn btn-sm btn-outline-secondary js-fee-action" data-url="%s" data-action="waive" data-amount="%s">Waive</button>',
+                            '<button type="button" class="btn btn-sm btn-outline-secondary js-fee-action" data-url="%s" data-action="waive" data-active="%s" data-amount="%s">Waive</button>',
                             htmlspecialchars($feeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                            $borrow->isActive() ? '1' : '0',
                             htmlspecialchars($remaining, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                         );
                     }
@@ -184,17 +187,30 @@ final readonly class BorrowTableType implements DataTableTypeInterface
                         return '<span class="text-secondary small">—</span>';
                     }
 
-                    return '<div class="d-flex flex-wrap gap-1">' . implode('', $buttons) . '</div>';
+                    return '<div class="ba-table-actions">' . implode('', $buttons) . '</div>';
                 },
             ])
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Borrow::class,
-                'query' => static function (QueryBuilder $qb) use ($filterUserId): void {
+                'query' => static function (QueryBuilder $qb) use ($filterUserId, $matchingIds): void {
                     $qb->select('b, u, bk')
                         ->from(Borrow::class, 'b')
                         ->join('b.user', 'u')
                         ->join('b.book', 'bk')
+                        ->leftJoin('bk.edition', 'ed')
+                        ->leftJoin('ed.aliasSet', 'aset')
+                        ->leftJoin('aset.primary', 'ap')
+                        ->leftJoin('ap.alias', 'pa')
                         ->orderBy('b.id', 'DESC');
+
+                    if ($matchingIds !== null) {
+                        if ($matchingIds === []) {
+                            $qb->andWhere('1 = 0');
+                        } else {
+                            $qb->andWhere('b.id IN (:matchingIds)')
+                                ->setParameter('matchingIds', $matchingIds, \Doctrine\DBAL\ArrayParameterType::INTEGER);
+                        }
+                    }
 
                     if ($filterUserId !== null && $filterUserId > 0) {
                         $qb->andWhere('u.id = :userId')

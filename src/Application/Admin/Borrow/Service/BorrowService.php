@@ -223,6 +223,10 @@ final class BorrowService
                     );
                 }
 
+                if (LateFeeCalculator::toCents($this->feeCalculator->calculateRemainingBalance($borrow, $now)) > 0) {
+                    throw new DomainException('Settle the outstanding late fee before returning this book.');
+                }
+
                 $borrow->returnedAt = $now;
 
                 $this->em->flush();
@@ -236,76 +240,64 @@ final class BorrowService
         Borrow $borrow,
         string $amount,
         string $reason,
-        ?DateTimeImmutable $asOf = null
+        ?DateTimeImmutable $asOf = null,
+        bool $returnConfirmed = false
     ): LateFee {
-        $asOf ??= new DateTimeImmutable();
-
-        return $this->em->wrapInTransaction(
-            function () use (
-                $borrow,
-                $amount,
-                $reason,
-                $asOf
-            ): LateFee {
-                $entryCents = LateFeeCalculator::toCents($amount);
-
-                if ($entryCents <= 0) {
-                    throw new DomainException(
-                        'Late fee entry amount must be greater than RM 0.00.'
-                    );
-                }
-
-                $remainingCents = LateFeeCalculator::toCents(
-                    $this->feeCalculator->calculateRemainingBalance(
-                        $borrow,
-                        $asOf
-                    )
-                );
-
-                if ($entryCents > $remainingCents) {
-                    throw new DomainException(
-                        'Amount exceeds remaining late fee balance.'
-                    );
-                }
-
-                $lateFee = new LateFee();
-                $lateFee->borrow = $borrow;
-                $lateFee->amount = number_format(
-                    $entryCents / 100,
-                    2,
-                    '.',
-                    ''
-                );
-                $lateFee->reason = trim($reason);
-
-                $borrow->addLateFee($lateFee);
-
-                $this->em->persist($lateFee);
-                $this->em->flush();
-
-                return $lateFee;
-            }
-        );
+        return $this->settleFee($borrow, $amount, $reason, $asOf, $returnConfirmed)
+            ?? throw new DomainException('No outstanding late fee.');
     }
 
     public function waiveRemainingLateFee(
         Borrow $borrow,
         string $reason = 'Waived by staff',
-        ?DateTimeImmutable $asOf = null
+        ?DateTimeImmutable $asOf = null,
+        bool $returnConfirmed = false
     ): ?LateFee {
-        $remaining = $this->feeCalculator
-            ->calculateRemainingBalance($borrow, $asOf);
+        return $this->settleFee($borrow, null, $reason, $asOf, $returnConfirmed);
+    }
 
-        if (LateFeeCalculator::toCents($remaining) <= 0) {
-            return null;
-        }
-
-        return $this->recordLateFeeEntry(
-            $borrow,
-            $remaining,
-            $reason,
-            $asOf
-        );
+    private function settleFee(
+        Borrow $borrow,
+        ?string $amount,
+        string $reason,
+        ?DateTimeImmutable $asOf,
+        bool $returnConfirmed
+    ): ?LateFee {
+        return $this->em->wrapInTransaction(function () use ($borrow, $amount, $reason, $asOf, $returnConfirmed): ?LateFee {
+            $this->em->lock($borrow->user, LockMode::PESSIMISTIC_WRITE);
+            $this->em->lock($borrow->book, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($borrow);
+            $now = $asOf ?? new DateTimeImmutable();
+            $remaining = LateFeeCalculator::toCents($this->feeCalculator->calculateRemainingBalance($borrow, $now));
+            if ($amount === null && $remaining <= 0) {
+                return null;
+            }
+            if ($amount !== null && !preg_match('/^\d+(?:\.\d{1,2})?$/D', $amount)) {
+                throw new DomainException('Enter a valid payment amount.');
+            }
+            $cents = $amount === null ? $remaining : LateFeeCalculator::toCents($amount);
+            if ($cents <= 0 || $cents > $remaining) {
+                throw new DomainException('Payment must be positive and cannot exceed the remaining balance.');
+            }
+            if (trim($reason) === '') {
+                throw new DomainException('A transaction reason is required.');
+            }
+            $autoReturn = $borrow->isActive() && $borrow->isOverdue($now) && $cents === $remaining;
+            if ($autoReturn && !$returnConfirmed) {
+                throw new DomainException('Confirm that the physical book has been returned before fully settling its fee.');
+            }
+            $entry = new LateFee();
+            $entry->borrow = $borrow;
+            $entry->amount = number_format($cents / 100, 2, '.', '');
+            $entry->reason = trim($reason);
+            $borrow->addLateFee($entry);
+            $this->em->persist($entry);
+            if ($autoReturn) {
+                $borrow->returnedAt = $now;
+            }
+            $this->em->flush();
+            return $entry;
+        });
     }
 
     public function getTotalUnpaidLateFeeForUser(

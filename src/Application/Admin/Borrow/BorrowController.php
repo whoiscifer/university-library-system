@@ -51,14 +51,53 @@ final class BorrowController extends AbstractController
     )]
     public function index(
         Request $request,
-        DataTableFactory $dataTableFactory
+        DataTableFactory $dataTableFactory,
+        EntityManagerInterface $em
     ): Response {
         if (!$this->canManage()) {
             throw $this->createAccessDeniedException();
         }
 
+        $filters = [
+            'role' => $request->query->getString('role'),
+            'status' => $request->query->getString('status'),
+            'fee' => $request->query->getString('fee'),
+            'from' => $request->query->getString('from'),
+            'to' => $request->query->getString('to'),
+        ];
+        $matchingIds = null;
+        if (array_filter($filters) !== []) {
+            $matchingIds = [];
+            $now = new DateTimeImmutable();
+            $records = $em->createQueryBuilder()
+                ->select('b, u')
+                ->from(Borrow::class, 'b')
+                ->join('b.user', 'u')
+                ->getQuery()->toIterable();
+            foreach ($records as $borrow) {
+                $role = in_array(User::ROLE_LECTURER, $borrow->user->getRoles(), true)
+                    ? 'lecturer' : (in_array(User::ROLE_STUDENT, $borrow->user->getRoles(), true) ? 'student' : 'other');
+                $date = $borrow->borrowedAt->format('Y-m-d');
+                if (($filters['role'] !== '' && $filters['role'] !== $role)
+                    || ($filters['status'] !== '' && $filters['status'] !== $borrow->getStatus($now)->value)
+                    || ($filters['from'] !== '' && $date < $filters['from'])
+                    || ($filters['to'] !== '' && $date > $filters['to'])) {
+                    continue;
+                }
+                if ($filters['fee'] !== '') {
+                    $expected = LateFeeCalculator::toCents($this->feeCalculator->calculateExpectedFee($borrow, $now));
+                    $remaining = LateFeeCalculator::toCents($this->feeCalculator->calculateRemainingBalance($borrow, $now));
+                    $fee = $remaining > 0 ? 'unpaid' : ($expected > 0 ? 'settled' : 'none');
+                    if ($filters['fee'] !== $fee) {
+                        continue;
+                    }
+                }
+                $matchingIds[] = (int) $borrow->id;
+            }
+        }
+
         $table = $dataTableFactory
-            ->createFromType(BorrowTableType::class)
+            ->createFromType(BorrowTableType::class, ['matchingIds' => $matchingIds])
             ->handleRequest($request);
 
         if ($table->isCallback()) {
@@ -67,7 +106,7 @@ final class BorrowController extends AbstractController
 
         return $this->render(
             '@Admin/borrow/index.html.twig',
-            ['datatable' => $table]
+            ['datatable' => $table, 'filters' => $filters]
         );
     }
 
@@ -99,8 +138,8 @@ final class BorrowController extends AbstractController
         if ($q !== '') {
             $qb->andWhere(
                 ctype_digit($q)
-                    ? '(u.id = :id OR LOWER(u.username) LIKE :q)'
-                    : 'LOWER(u.username) LIKE :q'
+                    ? '(u.id = :id OR LOWER(u.username) LIKE :q OR LOWER(u.email) LIKE :q)'
+                    : '(LOWER(u.username) LIKE :q OR LOWER(u.email) LIKE :q)'
             )->setParameter(
                 'q',
                 '%'.mb_strtolower($q).'%'
@@ -143,6 +182,7 @@ final class BorrowController extends AbstractController
             $items[] = [
                 'id' => $user->id,
                 'username' => $user->username,
+                'email' => $user->email,
                 'role' => in_array(
                     User::ROLE_LECTURER,
                     $user->getRoles(),
@@ -289,21 +329,31 @@ final class BorrowController extends AbstractController
         methods: ['POST']
     )]
     public function runReminders(
+        Request $request,
+        EntityManagerInterface $em,
         BorrowReminderService $reminderService
     ): JsonResponse {
-        if (!$this->canManage()) {
-            return $this->json([
-                'status' => 'F',
-                'message' => 'Forbidden',
-            ], 403);
+        if (!$this->canManage() || !$this->isCsrfTokenValid('borrow_reminders', $request->headers->get('X-CSRF-Token', ''))) {
+            return $this->json(['status' => 'F', 'message' => 'Forbidden or invalid security token.'], 403);
         }
-
-        return $this->json([
-            'status' => 'S',
-            'timestamp' => (new DateTimeImmutable())
-                ->format('Y-m-d H:i:s'),
-            'data' => $reminderService->sendAllReminders(),
-        ]);
+        $payload = json_decode($request->getContent(), true);
+        $scope = $payload['scope'] ?? null;
+        $type = $payload['type'] ?? null;
+        if (!in_array($scope, ['all', 'specific'], true) || !in_array($type, ['both', 'pending', 'overdue'], true)) {
+            return $this->json(['status' => 'F', 'message' => 'Invalid reminder options.'], 422);
+        }
+        $user = null;
+        if ($scope === 'specific') {
+            $id = $payload['userId'] ?? null;
+            if (!is_int($id) || $id < 1) {
+                return $this->json(['status' => 'F', 'message' => 'Select a member.'], 422);
+            }
+            $user = $em->find(User::class, $id);
+            if (!$user instanceof User || $user->getDeletedAt() !== null || !$this->eligible($user)) {
+                return $this->json(['status' => 'F', 'message' => 'Member not found.'], 422);
+            }
+        }
+        return $this->json(['status' => 'S', 'data' => $reminderService->sendSelectedReminders($user, $type)]);
     }
 
     #[Route(
@@ -337,6 +387,11 @@ final class BorrowController extends AbstractController
 
         $action = (string) ($payload['action'] ?? 'pay');
 
+        if (!in_array($action, ['pay', 'waive'], true)) {
+            return $this->json(['status' => 'F', 'message' => 'Invalid fee action.'], 422);
+        }
+        $confirmed = ($payload['returnConfirmed'] ?? false) === true;
+
         $reason = (string) (
             $payload['reason']
             ?? (
@@ -350,12 +405,14 @@ final class BorrowController extends AbstractController
             $entry = $action === 'waive'
                 ? $this->borrowService->waiveRemainingLateFee(
                     $borrow,
-                    $reason
+                    $reason,
+                    returnConfirmed: $confirmed
                 )
                 : $this->borrowService->recordLateFeeEntry(
                     $borrow,
                     (string) ($payload['amount'] ?? '0.00'),
-                    $reason
+                    $reason,
+                    returnConfirmed: $confirmed
                 );
 
             return $this->json([
