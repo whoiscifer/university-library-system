@@ -2,27 +2,43 @@
 
 {% block title %}Book {{ facility.name }} · ULibrary{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+{% endblock %}
+
 {% block content %}
-    <div class="container py-4">
-        <a href="{{ path('app_facility_view', {id: facility.id, date: day|date('Y-m-d', false)}) }}" class="d-inline-block mb-3 text-decoration-none">
-            ← Back to the schedule
+    <div class="container py-4 lg:py-5 facility-booking-page">
+        <a href="{{ returnUrl }}" class="facility-room-link d-inline-block small mb-3">
+            ← {{ fromChart ? 'Back to availability chart' : 'Back to the schedule' }}
         </a>
-        <h1 class="mb-2">Book {{ facility.name }}</h1>
-        <p class="text-body-secondary mb-4">{{ day|date('l, d M Y', false) }} · {{ timezoneLabel }}</p>
-        <div class="row">
-            <div class="col-12 lg:col-7">
-                <div class="border rounded-3 bg-1 p-4">
-                    {{ form_start(form) }}
+
+        <header class="facility-booking-header rounded-4 border mb-4">
+            <div class="facility-booking-intro">
+                <h1 class="fs-3xl mb-0 text-break">Book {{ facility.name }}</h1>
+            </div>
+        </header>
+
+        <div class="row g-4 align-items-start">
+            <section class="col-12 lg:col-8 order-2 lg:order-1" aria-labelledby="booking-form-title">
+                <div class="facility-booking-panel border rounded-4 bg-white">
+                    <div class="facility-booking-panel-heading d-flex align-items-center gap-3 p-3 lg:p-4 border-bottom">
+                        <span class="facility-booking-icon" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>
+                        <h2 class="h4 mb-0" id="booking-form-title">Choose your time</h2>
+                    </div>
+                    {{ form_start(form, {attr: {class: 'p-3 lg:p-4'}}) }}
                         {{ form_errors(form) }}
-                        <div class="row">
+                        <div class="row gx-3">
                             <div class="col-12 sm:col-6">{{ form_row(form.startAt) }}</div>
                             <div class="col-12 sm:col-6">{{ form_row(form.endAt) }}</div>
                         </div>
-                        <p class="text-sm text-body-secondary">Maximum booking duration is 2 hours.</p>
+                        <p class="facility-booking-summary rounded-3 d-flex align-items-baseline gap-2 small p-3 mb-0">
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>Maximum booking duration is 2 hours.
+                        </p>
                         {% if attendeeCount > 0 %}
-                            <fieldset class="border-top pt-3 mt-3 mb-3">
-                                <legend class="h5">Guest emails</legend>
-                                <p class="text-sm text-body-secondary">
+                            <fieldset class="facility-booking-guests pt-3 mt-4 mb-3">
+                                <legend class="h5 mb-2">Guest emails</legend>
+                                <p class="small fg-2">
                                     Enter the email {{ attendeeCount == 1 ? 'address of 1 guest' : 'addresses of ' ~ attendeeCount ~ ' guests' }} attending with you.
                                 </p>
                                 {{ form_errors(form.attendeeEmails) }}
@@ -39,10 +55,33 @@
                                 {% endfor %}
                             </fieldset>
                         {% endif %}
-                        <button type="submit" class="btn btn-solid theme-primary">Confirm booking</button>
+                        <div class="d-flex justify-content-end flex-wrap gap-2 pt-3 border-top mt-4">
+                            <a href="{{ returnUrl }}" class="btn btn-outline theme-inverse">Cancel</a>
+                            <button type="submit" class="btn btn-solid theme-success">
+                                <i class="fa-solid fa-check me-2" aria-hidden="true"></i>Confirm booking
+                            </button>
+                        </div>
                     {{ form_end(form) }}
                 </div>
-            </div>
+            </section>
+
+            <aside class="col-12 lg:col-4 order-1 lg:order-2" aria-labelledby="booking-date-title">
+                <div class="facility-booking-panel border rounded-4 bg-white">
+                    <div class="facility-booking-panel-heading d-flex align-items-center gap-3 p-3 border-bottom">
+                        <span class="facility-booking-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+                        <h2 id="booking-date-title" class="h5 mb-0">Booking details</h2>
+                    </div>
+                    <dl class="p-3 lg:p-4 mb-0">
+                        <dt class="small fg-2 fw-normal">Date</dt>
+                        <dd class="mb-3">
+                            <time class="d-block fw-semibold" datetime="{{ day|date('Y-m-d', false) }}">{{ day|date('l, d M Y', false) }}</time>
+                            <span class="small fg-2">{{ timezoneLabel }}</span>
+                        </dd>
+                        <dt class="small fg-2 fw-normal border-top pt-3">Facility</dt>
+                        <dd class="mb-0">{{ facility.type.name }} · {{ facility.capacity }} {{ facility.capacity == 1 ? 'person' : 'people' }}</dd>
+                    </dl>
+                </div>
+            </aside>
         </div>
     </div>
 {% endblock %}

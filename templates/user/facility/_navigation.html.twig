@@ -1,0 +1,19 @@
+<header class="facility-booking-header position-relative overflow-hidden rounded-4 border mb-4">
+    <div class="facility-booking-intro position-relative z-1">
+        <h1 class="mb-2 fs-3xl">Facility booking</h1>
+        <p class="mb-0 fg-2">Find an available study space, reserve a time and manage your bookings.</p>
+    </div>
+    <img class="facility-booking-photo" src="{{ asset('images/library-study-room.webp') }}" alt="" width="720" height="480">
+</header>
+
+<nav class="facility-booking-nav d-flex flex-wrap gap-2 border-bottom mb-4" aria-label="Facility booking">
+    {% set tabs = {
+        availability: {label: 'Availability chart', route: 'app_facilities'},
+        bookings: {label: 'My bookings', route: 'app_booking_history'},
+        guidelines: {label: 'Booking guidelines', route: 'app_facility_guidelines'}
+    } %}
+    {% for key, tab in tabs %}
+        <a href="{{ path(tab.route) }}" class="facility-booking-tab text-decoration-none"
+           {% if section == key %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+    {% endfor %}
+</nav>

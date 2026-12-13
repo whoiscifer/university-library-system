@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\User\Booking;
 
 use App\Entity\Booking;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use InvalidArgumentException;
@@ -33,6 +34,7 @@ final readonly class BookingTableType implements DataTableTypeInterface
         if (!is_int($ownerId)) {
             throw new InvalidArgumentException('Booking history requires an owner ID.');
         }
+        $history = ($options['history'] ?? false) === true;
 
         $dateOptions = [
             'format' => 'd M Y H:i',
@@ -48,17 +50,21 @@ final readonly class BookingTableType implements DataTableTypeInterface
                 'label' => 'Status',
                 'data' => static fn (Booking $booking): string => $booking->getStatus()->label(),
             ])
-            ->addOrderBy('startAt', DataTable::SORT_DESCENDING)
+            ->addOrderBy('startAt', $history ? DataTable::SORT_DESCENDING : DataTable::SORT_ASCENDING)
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Booking::class,
                 'query' => [
-                    static function (QueryBuilder $builder) use ($ownerId): void {
+                    static function (QueryBuilder $builder) use ($ownerId, $history): void {
                         $builder
                             ->select('booking', 'facility')
                             ->from(Booking::class, 'booking')
                             ->join('booking.facility', 'facility')
                             ->where('booking.user = :ownerId')
-                            ->setParameter('ownerId', $ownerId, Types::INTEGER);
+                            ->andWhere($history
+                                ? '(booking.deletedAt IS NOT NULL OR booking.endAt <= :now)'
+                                : '(booking.deletedAt IS NULL AND booking.endAt > :now)')
+                            ->setParameter('ownerId', $ownerId, Types::INTEGER)
+                            ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_IMMUTABLE);
                     },
                     new SearchCriteriaProvider(),
                 ],

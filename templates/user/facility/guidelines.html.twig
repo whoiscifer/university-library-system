@@ -1,0 +1,20 @@
+{% extends '@User/layout.html.twig' %}
+
+{% block title %}Booking guidelines · ULibrary{% endblock %}
+
+{% block content %}
+    <div class="container py-4 lg:py-5">
+        {% include '@User/facility/_navigation.html.twig' with {section: 'guidelines'} only %}
+        <section class="border rounded-4 p-4" aria-labelledby="guidelines-title">
+            <h2 id="guidelines-title" class="h4 mb-3">Booking guidelines</h2>
+            <ul class="ps-4 mb-4">
+                <li class="mb-2">Sign in to book a future time during the facility’s opening hours.</li>
+                <li class="mb-2">Each booking can last up to {{ constant('App\\Application\\User\\Booking\\BookingCreationService::MAX_DURATION_SECONDS') / 3600 }} hours.</li>
+                <li class="mb-2">You can make up to {{ constant('App\\Application\\User\\Booking\\BookingCreationService::MAX_BOOKINGS_PER_DAY') }} bookings per day across all facilities. Cancelled bookings are excluded.</li>
+                <li class="mb-2">Enter the requested number of guest emails. Use a different registered email for each guest and leave out your own.</li>
+                <li>Open a reservation in My bookings to view its details or cancel it.</li>
+            </ul>
+            <a class="btn-solid theme-success" href="{{ path('app_facilities') }}">Check availability</a>
+        </section>
+    </div>
+{% endblock %}

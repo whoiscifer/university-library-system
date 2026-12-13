@@ -1,4 +1,5 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% block title %}{{ facility.name }} · Facilities{% endblock %}
 
@@ -8,98 +9,109 @@
 {% endblock %}
 
 {% block content %}
-    <div class="container px-0">
-        <a href="{{ path('app_admin_facility') }}" class="d-inline-block text-sm mb-3 text-decoration-none">← Back to facilities</a>
-        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 border-bottom pb-4 mb-4">
-            <div>
-                <span class="badge {{ facility.status == 'ACTIVE' ? 'theme-success' : 'theme-secondary' }} mb-2">{{ facility.status|lower|capitalize }}</span>
-                <h1 class="mb-0 text-break">{{ facility.name }}</h1>
+    <div class="admin-facilities facility-admin-detail-page">
+        <a href="{{ path('app_admin_facility') }}" class="facility-admin-id d-inline-flex align-items-center gap-2 small mb-3">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back to facilities
+        </a>
+
+        <header class="facility-admin-hero d-flex justify-content-between align-items-center flex-wrap gap-4 rounded-4 border p-4 lg:p-5 mb-4">
+            <div class="facility-admin-intro">
+                <span class="facility-admin-status{{ facility.status == 'ACTIVE' ? ' facility-admin-status-active' }} mb-2">{{ facility.status|lower|capitalize }}</span>
+                <h1 class="facility-admin-title mb-0 text-break">{{ facility.name }}</h1>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-solid theme-primary" href="{{ path('app_admin_facility_modify', {id: facility.id}) }}">Modify</a>
-                <a class="btn btn-outline theme-danger" href="{{ path('app_admin_facility_delete', {id: facility.id}) }}">Delete</a>
+                <a class="btn btn-solid theme-success" href="{{ path('app_admin_facility_modify', {id: facility.id}) }}">
+                    <i class="fa-solid fa-pen me-2" aria-hidden="true"></i>Modify
+                </a>
+                <a class="btn btn-outline theme-danger bg-white" href="{{ path('app_admin_facility_delete', {id: facility.id}) }}">
+                    <i class="fa-solid fa-trash me-2" aria-hidden="true"></i>Delete
+                </a>
             </div>
-        </div>
+        </header>
 
         <div class="row g-4 align-items-start">
-            <section class="col-12 lg:col-4" aria-labelledby="facility-details">
-                <div class="border rounded-3 bg-1 p-4">
-                    <h2 id="facility-details" class="h4 mb-3">Facility details</h2>
-                    <dl class="mb-0">
-                        <div class="border-top py-3">
-                            <dt class="text-sm fw-normal opacity-75">Facility type</dt>
-                            <dd class="mb-0 text-break">{{ facility.type.name }}</dd>
+            <div class="col-12 lg:col-4">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="facility-details">
+                    {{ heading.section('facility-details', 'Facility details', 'fa-clipboard-list', 'green') }}
+                    <dl class="mb-0 p-3 lg:p-4">
+                        <div class="pb-3">
+                            <dt class="small fg-2 fw-normal">Facility type</dt>
+                            <dd class="mb-0 mt-1 fw-semibold text-break">{{ facility.type.name }}</dd>
                         </div>
-                        <div class="border-top py-3">
-                            <dt class="text-sm fw-normal opacity-75">Capacity</dt>
-                            <dd class="mb-0">{{ facility.capacity }} {{ facility.capacity == 1 ? 'person' : 'people' }}</dd>
+                        <div class="border-top pt-3">
+                            <dt class="small fg-2 fw-normal">Capacity</dt>
+                            <dd class="mb-0 mt-1 fw-semibold">{{ facility.capacity }} {{ facility.capacity == 1 ? 'person' : 'people' }}</dd>
                         </div>
                         {% if facility.description %}
-                            <div class="border-top pt-3">
-                                <dt class="text-sm fw-normal opacity-75">Description</dt>
+                            <div class="border-top pt-3 mt-3">
+                                <dt class="small fg-2 fw-normal">Description</dt>
                                 <dd class="mb-0 mt-1 text-break">{{ facility.description }}</dd>
                             </div>
                         {% endif %}
                     </dl>
-                </div>
-            </section>
+                </section>
+            </div>
 
-            <section class="col-12 lg:col-8" aria-labelledby="facility-hours">
-                <div class="border rounded-3 overflow-hidden">
-                    <div class="bg-1 p-4">
-                        <h2 id="facility-hours" class="h4 mb-1">Weekly opening hours</h2>
-                        {% if facility.iCalEvent and schedule %}
-                            <p class="mb-0 text-sm opacity-75">
-                                From {{ schedule.weekStart|date('d M Y') }} for {{ schedule.repeatWeeks }} {{ schedule.repeatWeeks == 1 ? 'week' : 'weeks' }} · Malaysia time (UTC+8)
-                            </p>
+            <div class="col-12 lg:col-8">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="facility-hours">
+                    {% set period = facility.iCalEvent and schedule
+                        ? 'From ' ~ schedule.weekStart|date('d M Y') ~ ' for ' ~ schedule.repeatWeeks ~ (schedule.repeatWeeks == 1 ? ' week' : ' weeks') ~ ' · Malaysia time (UTC+8)'
+                        : null %}
+                    {{ heading.section('facility-hours', 'Weekly opening hours', 'fa-clock', 'blue', period) }}
+
+                    <div class="p-3 lg:p-4">
+                        {% if facility.iCalEvent is empty %}
+                            <p class="fg-2 mb-0">No opening hours set.</p>
+                        {% elseif schedule %}
+                            <div class="border rounded-3 overflow-hidden">
+                                <table class="facility-admin-schedule table align-middle mb-0" aria-labelledby="facility-hours">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Day</th>
+                                            <th scope="col" class="text-end">Opening hours</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for day, hours in schedule.operatingHours %}
+                                        <tr>
+                                            <th scope="row" class="fw-semibold">{{ day }}</th>
+                                            <td class="text-end">
+                                                {% if hours.opensAt %}
+                                                    <span class="facility-admin-hours-label font-monospace text-nowrap">
+                                                        {{ hours.opensAt|date('H:i') }} – {{ hours.closesAt|date('H:i') }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="facility-admin-status">Closed</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-4">
+                                <h3 class="h6 mb-2">Closed dates</h3>
+                                {% if schedule.excludedDates %}
+                                    <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+                                        {% for date in schedule.excludedDates %}
+                                            <li><time datetime="{{ date|date('Y-m-d') }}" class="badge-subtle theme-secondary">
+                                                {{ date|date('d M Y') }}
+                                            </time></li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="small fg-2 mb-0">No closed dates scheduled.</p>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <details>
+                                <summary class="facility-admin-id">View stored calendar</summary>
+                                <pre class="overflow-x-auto border rounded-3 p-3 mb-0 mt-3">{{ facility.iCalEvent }}</pre>
+                            </details>
                         {% endif %}
                     </div>
-
-                    {% if facility.iCalEvent is empty %}
-                        <p class="p-4 mb-0 border-top">No opening hours set.</p>
-                    {% elseif schedule %}
-                        <table class="table align-middle mb-0" aria-labelledby="facility-hours">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="px-4 text-sm">Day</th>
-                                    <th scope="col" class="px-4 text-sm text-end">Opening hours</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for day, hours in schedule.operatingHours %}
-                                    <tr>
-                                        <th scope="row" class="px-4 py-3 fw-semibold">{{ day }}</th>
-                                        <td class="px-4 py-3 text-end">
-                                            {% if hours.opensAt %}
-                                                <span class="font-monospace text-nowrap">{{ hours.opensAt|date('H:i') }} – {{ hours.closesAt|date('H:i') }}</span>
-                                            {% else %}
-                                                <span class="text-sm opacity-75">Closed</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                        <div class="bg-1 p-4">
-                            <h3 class="h5 mb-2">Closed dates</h3>
-                            {% if schedule.excludedDates %}
-                                <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
-                                    {% for date in schedule.excludedDates %}
-                                        <li><time datetime="{{ date|date('Y-m-d') }}" class="d-inline-block border rounded-pill px-3 py-1 text-sm">{{ date|date('d M Y') }}</time></li>
-                                    {% endfor %}
-                                </ul>
-                            {% else %}
-                                <p class="text-sm opacity-75 mb-0">No closed dates scheduled.</p>
-                            {% endif %}
-                        </div>
-                    {% else %}
-                        <details class="p-4 border-top">
-                            <summary>View stored calendar</summary>
-                            <pre class="overflow-x-auto mb-0 mt-3">{{ facility.iCalEvent }}</pre>
-                        </details>
-                    {% endif %}
-                </div>
-            </section>
+                </section>
+            </div>
         </div>
     </div>
 {% endblock %}

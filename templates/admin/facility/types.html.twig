@@ -2,10 +2,12 @@
     {% for message in app.flashes('facility_type_success') %}
         <p role="status" class="alert theme-success">{{ message }}</p>
     {% endfor %}
-    <twig:Admin:RecordsDataTable
-        id="facility-types-table"
-        datatable="{{ datatable }}"
-        createUrl="{{ path('app_admin_facilityType_create') }}"
-        createLabel="Create type"
-    />
+    <div class="facility-admin-panel border rounded-4 bg-white">
+        <twig:Admin:RecordsDataTable
+            id="facility-types-table"
+            datatable="{{ datatable }}"
+            createUrl="{{ path('app_admin_facilityType_create') }}"
+            createLabel="Create type"
+        />
+    </div>
 </turbo-frame>

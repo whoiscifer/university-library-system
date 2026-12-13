@@ -13,12 +13,15 @@ use Omines\DataTablesBundle\Column\TextColumn;
 use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableTypeInterface;
 use Override;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class BookingTableType implements DataTableTypeInterface
 {
-    public function __construct(private UrlGeneratorInterface $urlGenerator)
-    {
+    public function __construct(
+        private UrlGeneratorInterface $urlGenerator,
+        #[Autowire('%app.timezone%')] private string $timezone,
+    ) {
     }
 
     #[Override]
@@ -31,16 +34,23 @@ final readonly class BookingTableType implements DataTableTypeInterface
             ->add('startAt', DateTimeColumn::class, [
                 'label' => 'Start time',
                 'format' => 'd M Y H:i',
+                'viewTimezone' => $this->timezone,
                 'globalSearchable' => false,
             ])
             ->add('endAt', DateTimeColumn::class, [
                 'label' => 'End time',
                 'format' => 'd M Y H:i',
+                'viewTimezone' => $this->timezone,
                 'globalSearchable' => false,
             ])
             ->add('status', TextColumn::class, [
                 'label' => 'Status',
                 'data' => static fn (Booking $booking): string => $booking->getStatus()->label(),
+                'render' => static fn (string $status): string => sprintf(
+                    '<span class="facility-admin-status%s">%s</span>',
+                    $status === 'Booked' ? ' facility-slot-booked' : '',
+                    $status,
+                ),
             ])
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Booking::class,
@@ -52,8 +62,8 @@ final readonly class BookingTableType implements DataTableTypeInterface
                             ->join('booking.facility', 'facility')
                             ->join('booking.user', 'user');
                     },
-                    new SearchCriteriaProvider(),
                 ],
+                'criteria' => [new SearchCriteriaProvider()],
             ]);
     }
 
@@ -61,6 +71,6 @@ final readonly class BookingTableType implements DataTableTypeInterface
     {
         $href = $this->urlGenerator->generate('app_admin_booking_view', ['id' => $id]);
 
-        return "<a class='stretched-link theme-inverse underline-opacity-20 hover:underline-opacity-100' href='$href'>#$id</a>";
+        return "<a class='facility-admin-id stretched-link' href='$href'>#$id</a>";
     }
 }

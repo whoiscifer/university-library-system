@@ -1,55 +1,55 @@
 <div {{ attributes }}>
     {% set schedule = this.schedule %}
-    {% set statuses = {
-        available: {label: 'Available', color: 'success'},
-        booked: {label: 'Booked', color: 'danger'},
-        closed: {label: 'Closed', color: 'secondary'}
-    } %}
-    <form method="get" action="{{ path('app_facility_view', {id: facilityId}) }}" data-action="submit->live#$render:prevent">
-        <label for="facility-date" class="form-label">Date</label>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <input type="date" id="facility-date" name="date" class="form-control w-auto"
-                   value="{{ date }}" data-model="on(change)|date" required>
-            <noscript><button type="submit" class="btn btn-solid theme-primary">Check hours</button></noscript>
+    {% set statuses = {available: 'Available', booked: 'Booked', closed: 'Closed'} %}
+    <div class="facility-booking-summary d-flex justify-content-between align-items-end flex-wrap gap-3 rounded-3 p-3">
+        <form method="get" action="{{ path('app_facility_view', {id: facilityId}) }}" data-action="submit->live#$render:prevent">
+            <label for="facility-date" class="form-label mb-1 fw-semibold">Date</label>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <input type="date" id="facility-date" name="date" class="form-control w-auto"
+                       value="{{ date }}" data-model="on(change)|date" required>
+                <noscript><button type="submit" class="btn btn-solid theme-success">Check hours</button></noscript>
+            </div>
+        </form>
+        <div>
+            <p class="mb-1 fw-semibold" role="status">{{ schedule.message }}</p>
+            <p class="small fg-2 mb-0">{{ this.timezoneLabel }}</p>
         </div>
-    </form>
-    <p class="mb-0 mt-3 fw-semibold" role="status">{{ schedule.message }}</p>
+    </div>
 
     {% if schedule.slots is defined %}
-        <div id="facility-timeline" class="mt-3">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <span class="text-sm text-body-secondary">{{ this.timezoneLabel }}</span>
-                <div class="d-flex flex-wrap gap-2" aria-hidden="true">
-                    {% for status in statuses %}
-                        <span class="badge theme-{{ status.color }}">{{ status.label }}</span>
-                    {% endfor %}
-                </div>
-            </div>
+        <ul class="list-unstyled d-flex flex-wrap gap-3 small mt-3 mb-2" aria-label="Availability legend">
+            {% for key, label in statuses %}
+                <li class="d-flex align-items-center gap-2">
+                    <span class="facility-slot-key facility-slot-{{ key }}" aria-hidden="true"></span>{{ label }}
+                </li>
+            {% endfor %}
+        </ul>
 
+        <div id="facility-timeline">
             <div aria-hidden="true">
-                <div class="d-flex justify-content-between font-monospace text-sm text-body-secondary mb-2">
+                <div class="d-flex justify-content-between font-monospace small fg-2 mb-2">
                     <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
                 </div>
-                <div class="d-flex overflow-hidden rounded-2 bg-2" style="height: 1.25rem">
+                <div class="facility-booking-timeline d-flex overflow-hidden rounded-3">
                     {% for slot in schedule.slots %}
-                        <div class="bg-{{ statuses[slot.status].color }}" style="width: {{ slot.width }}%"
-                             title="{{ slot.start }} – {{ slot.end }} · {{ statuses[slot.status].label }}"></div>
+                        <div class="facility-slot-{{ slot.status }}" style="width: {{ slot.width }}%"
+                             title="{{ slot.start }} – {{ slot.end }} · {{ statuses[slot.status] }}"></div>
                     {% endfor %}
                 </div>
             </div>
 
-            <ul class="list-unstyled mb-0 mt-3" aria-label="Daily time slots">
+            <ul class="list-unstyled border rounded-3 mb-0 mt-3" aria-label="Daily time slots">
                 {% for slot in schedule.slots %}
-                    <li class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top py-2" data-status="{{ slot.status }}">
+                    <li class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2{% if not loop.first %} border-top{% endif %}" data-status="{{ slot.status }}">
                         <span class="font-monospace text-nowrap">{{ slot.start }} – {{ slot.end }}</span>
-                        <span class="badge theme-{{ statuses[slot.status].color }}">{{ statuses[slot.status].label }}</span>
+                        <span class="facility-booking-slot-label facility-slot-{{ slot.status }}">{{ statuses[slot.status] }}</span>
                     </li>
                 {% endfor %}
             </ul>
         </div>
     {% endif %}
     {% if schedule.canBook|default(false) %}
-        <a href="{{ path('app_booking', {id: facilityId, date: date}) }}" class="btn btn-solid theme-primary mt-3">
+        <a href="{{ path('app_booking', {id: facilityId, date: date}) }}" class="btn btn-solid theme-success mt-3">
             {{ is_granted('IS_AUTHENTICATED_FULLY') ? 'Book this facility' : 'Sign in to book' }}
         </a>
     {% endif %}

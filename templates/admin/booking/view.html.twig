@@ -1,37 +1,43 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% block title %}Booking #{{ booking.id }} · ULibrary{% endblock %}
 
-{% macro timestamp(value, format = 'd M Y H:i') %}
-    <time datetime="{{ value|date('c', false) }}">{{ value|date(format, false) }}</time>
+{% macro timestamp(value, timezone, format = 'd M Y H:i') %}
+    <time datetime="{{ value|date('c', false) }}">{{ value|date(format, timezone) }}</time>
 {% endmacro %}
 
 {% block content %}
-    <div class="container px-0">
-        <a href="{{ path('app_admin_bookings') }}" class="d-inline-block text-sm mb-3 text-decoration-none">← Back to bookings</a>
-        <header class="d-flex justify-content-between align-items-center flex-wrap gap-3 border-bottom pb-4 mb-4">
-            <div class="d-flex align-items-center flex-wrap gap-3">
-                <h1 class="mb-0">Booking #{{ booking.id }}</h1>
-                <span class="badge rounded-pill {{ booking.cancelled ? 'theme-secondary' : 'theme-success' }}">{{ booking.status.label() }}</span>
+    <div class="admin-facilities facility-admin-booking-page">
+        <a href="{{ path('app_admin_bookings', filters.date ? filters : {view: 'records'}) }}{{ filters.date ? '#availability-title' : '' }}" class="facility-admin-id d-inline-block small mb-3">
+            ← {{ filters.date ? 'Back to availability chart' : 'Back to booking records' }}
+        </a>
+        <header class="facility-admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 rounded-4 border p-4 lg:p-5 mb-4">
+            <div class="facility-admin-intro">
+                <span class="badge facility-admin-status{{ booking.cancelled ? '' : ' facility-slot-booked' }} mb-2">{{ booking.status.label() }}</span>
+                <h1 class="facility-admin-title mb-2">Booking #{{ booking.id }}</h1>
+                <p class="mb-0 text-break">{{ booking.facility.name }} · {{ booking.startAt|date('l, d M Y', timezone) }}</p>
             </div>
             {% if not booking.cancelled %}
-                <a href="{{ path('app_admin_booking_cancel', {id: booking.id}) }}" class="btn btn-outline theme-danger">Cancel booking</a>
+                <a href="{{ path('app_admin_booking_cancel', {id: booking.id}|merge(filters)) }}" class="btn btn-outline theme-danger bg-white">
+                    <i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Cancel booking
+                </a>
             {% endif %}
         </header>
 
         <div class="row g-4 align-items-start">
             <div class="col-12 lg:col-7 d-flex flex-column gap-4">
-                <section class="border rounded-3 bg-1 p-4" aria-labelledby="booking-slot">
-                    <h2 id="booking-slot" class="h4 mb-3">Reservation time</h2>
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="booking-slot">
+                    {{ heading.section('booking-slot', 'Reservation time', 'fa-clock', 'blue') }}
                     {% set durationMinutes = (booking.endAt.timestamp - booking.startAt.timestamp) // 60 %}
-                    <dl class="row g-3 mb-0">
+                    <dl class="row g-3 mx-0 mb-0 p-3 lg:p-4">
                         <div class="col-12 sm:col-6">
                             <dt class="text-sm fw-normal opacity-75 mb-1">Starts</dt>
-                            <dd class="mb-0 fw-semibold">{{ _self.timestamp(booking.startAt, 'D, d M Y H:i') }}</dd>
+                            <dd class="mb-0 fw-semibold">{{ _self.timestamp(booking.startAt, timezone, 'D, d M Y H:i') }}</dd>
                         </div>
                         <div class="col-12 sm:col-6">
                             <dt class="text-sm fw-normal opacity-75 mb-1">Ends</dt>
-                            <dd class="mb-0 fw-semibold">{{ _self.timestamp(booking.endAt, 'D, d M Y H:i') }}</dd>
+                            <dd class="mb-0 fw-semibold">{{ _self.timestamp(booking.endAt, timezone, 'D, d M Y H:i') }}</dd>
                         </div>
                         <div class="col-12 sm:col-6 border-top pt-3">
                             <dt class="text-sm fw-normal opacity-75 mb-1">Duration</dt>
@@ -48,26 +54,26 @@
                         </div>
                         <div class="col-12 sm:col-6 border-top pt-3">
                             <dt class="text-sm fw-normal opacity-75 mb-1">Time zone</dt>
-                            <dd class="mb-0">UTC{{ booking.startAt|date('P', false) }}</dd>
+                            <dd class="mb-0">{{ timezone|replace({'_': ' '}) }} (UTC{{ booking.startAt|date('P', timezone) }})</dd>
                         </div>
                     </dl>
                 </section>
 
-                <section class="border rounded-3 bg-1 p-4" aria-labelledby="booking-history">
-                    <h2 id="booking-history" class="h4 mb-3">Booking history</h2>
-                    <dl class="mb-0">
-                        <div class="d-flex justify-content-between flex-wrap gap-2 border-top py-3">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="booking-history">
+                    {{ heading.section('booking-history', 'Booking history', 'fa-clock-rotate-left', 'slate') }}
+                    <dl class="mb-0 p-3 lg:p-4">
+                        <div class="d-flex justify-content-between flex-wrap gap-2 pb-3">
                             <dt class="fw-normal opacity-75">Created</dt>
-                            <dd class="mb-0">{{ booking.createdAt ? _self.timestamp(booking.createdAt) : '—' }}</dd>
+                            <dd class="mb-0">{{ booking.createdAt ? _self.timestamp(booking.createdAt, timezone) : '—' }}</dd>
                         </div>
                         <div class="d-flex justify-content-between flex-wrap gap-2 border-top pt-3">
                             <dt class="fw-normal opacity-75">Last updated</dt>
-                            <dd class="mb-0">{{ booking.updatedAt ? _self.timestamp(booking.updatedAt) : '—' }}</dd>
+                            <dd class="mb-0">{{ booking.updatedAt ? _self.timestamp(booking.updatedAt, timezone) : '—' }}</dd>
                         </div>
                         {% if booking.deletedAt %}
                             <div class="d-flex justify-content-between flex-wrap gap-2 border-top mt-3 pt-3">
                                 <dt class="fw-normal opacity-75">Cancelled on</dt>
-                                <dd class="mb-0">{{ _self.timestamp(booking.deletedAt) }}</dd>
+                                <dd class="mb-0">{{ _self.timestamp(booking.deletedAt, timezone) }}</dd>
                             </div>
                         {% endif %}
                     </dl>
@@ -75,37 +81,56 @@
             </div>
 
             <div class="col-12 lg:col-5 d-flex flex-column gap-4">
-                <section class="border rounded-3 bg-1 p-4" aria-labelledby="booking-user">
-                    <h2 id="booking-user" class="h4 mb-3">Booked by</h2>
-                    <p class="fw-semibold text-break mb-1">{{ booking.user.username }}</p>
-                    <p class="text-break mb-0">{{ booking.user.email }}</p>
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="booking-user">
+                    {{ heading.section('booking-user', 'Booked by', 'fa-user', 'green') }}
+                    <div class="p-3 lg:p-4">
+                        <p class="fw-semibold text-break mb-1">{{ booking.user.username }}</p>
+                        <p class="fg-2 text-break mb-0">{{ booking.user.email }}</p>
+                    </div>
                 </section>
 
-                <section class="border rounded-3 bg-1 p-4" aria-labelledby="booking-facility">
-                    <h2 id="booking-facility" class="h4 mb-3">Facility</h2>
-                    <p class="fw-semibold text-break mb-3">
-                        {% if booking.facility.deletedAt %}
-                            {{ booking.facility.name }} <span class="badge theme-secondary">Removed</span>
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="booking-guests">
+                    {{ heading.section('booking-guests', 'Guests', 'fa-users', 'slate') }}
+                    <div class="p-3 lg:p-4">
+                        {% if booking.attendeeEmails %}
+                            <ul class="list-unstyled text-break mb-0">
+                                {% for email in booking.attendeeEmails %}
+                                    <li class="{{ loop.first ? '' : 'border-top mt-2 pt-2' }}">{{ email }}</li>
+                                {% endfor %}
+                            </ul>
                         {% else %}
-                            <a href="{{ path('app_admin_facility_view', {id: booking.facility.id}) }}">{{ booking.facility.name }}</a>
+                            <p class="fg-2 mb-0">No guests added.</p>
                         {% endif %}
-                    </p>
-                    <dl class="row g-3 border-top pt-3 mb-0">
-                        <div class="col-12 sm:col-6">
-                            <dt class="text-sm fw-normal opacity-75 mb-1">Facility type</dt>
-                            <dd class="mb-0 text-break">{{ booking.facility.type.name }}</dd>
-                        </div>
-                        <div class="col-12 sm:col-6">
-                            <dt class="text-sm fw-normal opacity-75 mb-1">Capacity</dt>
-                            <dd class="mb-0">{{ booking.facility.capacity }} {{ booking.facility.capacity == 1 ? 'person' : 'people' }}</dd>
-                        </div>
-                        {% if booking.facility.description %}
-                            <div class="col-12">
-                                <dt class="text-sm fw-normal opacity-75 mb-1">Description</dt>
-                                <dd class="mb-0 text-break">{{ booking.facility.description }}</dd>
+                    </div>
+                </section>
+
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="booking-facility">
+                    {{ heading.section('booking-facility', 'Facility', 'fa-door-open', 'green') }}
+                    <div class="p-3 lg:p-4">
+                        <p class="fw-semibold text-break mb-3">
+                            {% if booking.facility.deletedAt %}
+                                {{ booking.facility.name }} <span class="badge theme-secondary">Removed</span>
+                            {% else %}
+                                <a class="facility-admin-id" href="{{ path('app_admin_facility_view', {id: booking.facility.id}) }}">{{ booking.facility.name }}</a>
+                            {% endif %}
+                        </p>
+                        <dl class="row g-3 border-top pt-3 mb-0">
+                            <div class="col-12 sm:col-6">
+                                <dt class="text-sm fw-normal opacity-75 mb-1">Facility type</dt>
+                                <dd class="mb-0 text-break">{{ booking.facility.type.name }}</dd>
                             </div>
-                        {% endif %}
-                    </dl>
+                            <div class="col-12 sm:col-6">
+                                <dt class="text-sm fw-normal opacity-75 mb-1">Capacity</dt>
+                                <dd class="mb-0">{{ booking.facility.capacity }} {{ booking.facility.capacity == 1 ? 'person' : 'people' }}</dd>
+                            </div>
+                            {% if booking.facility.description %}
+                                <div class="col-12">
+                                    <dt class="text-sm fw-normal opacity-75 mb-1">Description</dt>
+                                    <dd class="mb-0 text-break">{{ booking.facility.description }}</dd>
+                                </div>
+                            {% endif %}
+                        </dl>
+                    </div>
                 </section>
             </div>
         </div>

@@ -2,33 +2,56 @@
 
 {% block title %}{{ facility.name }} · ULibrary{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+{% endblock %}
+
 {% block content %}
-    <div class="container py-4">
-        <a href="{{ path('app_facilities') }}" class="d-inline-block mb-3 text-decoration-none">← Back to facilities</a>
+    <div class="container py-4 lg:py-5 facility-booking-page">
+        <a href="{{ path('app_facilities') }}" class="facility-room-link d-inline-block small mb-3">← Back to facilities</a>
         {% for message in app.flashes('user_booking_success') %}
-            <p class="alert theme-success" role="status">{{ message }}</p>
-        {% endfor %}
-        <header class="border-bottom pb-4 mb-4">
-            <h1 class="mb-2 text-break">{{ facility.name }}</h1>
-            <p class="mb-0 text-body-secondary">
-                {{ facility.type.name }} · {{ facility.capacity }} {{ facility.capacity == 1 ? 'person' : 'people' }}
+            <p class="alert theme-success" role="status">
+                <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>{{ message }}
             </p>
+        {% endfor %}
+        <header class="facility-booking-header position-relative overflow-hidden rounded-4 border mb-4">
+            <div class="facility-booking-intro position-relative z-1">
+                <h1 class="fs-3xl mb-3 text-break">{{ facility.name }}</h1>
+                <p class="d-flex flex-wrap align-items-center gap-2 mb-0">
+                    <span class="facility-booking-fact">{{ facility.type.name }}</span>
+                    <span class="facility-booking-fact">
+                        <i class="fa-solid fa-users" aria-hidden="true"></i>
+                        {{ facility.capacity }} {{ facility.capacity == 1 ? 'person' : 'people' }}
+                    </span>
+                </p>
+            </div>
+            <img class="facility-booking-photo" src="{{ asset('images/library-study-room.webp') }}" alt="" width="720" height="480">
         </header>
+
         <div class="row g-4 align-items-start">
+            <section class="col-12 {{ facility.description ? 'lg:col-8' }}" aria-labelledby="facility-schedule">
+                <div class="facility-booking-panel border rounded-4 bg-white">
+                    <div class="facility-booking-panel-heading d-flex align-items-center gap-3 p-3 lg:p-4 border-bottom">
+                        <span class="facility-booking-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+                        <h2 id="facility-schedule" class="h4 mb-0">Daily schedule</h2>
+                    </div>
+                    <div class="p-3 lg:p-4">
+                        <twig:User:FacilityHours facilityId="{{ facility.id }}" />
+                    </div>
+                </div>
+            </section>
             {% if facility.description %}
                 <section class="col-12 lg:col-4" aria-labelledby="facility-description">
-                    <div class="border rounded-3 bg-1 p-4">
-                        <h2 id="facility-description" class="h4 mb-3">About this facility</h2>
-                        <p class="mb-0 text-break">{{ facility.description }}</p>
+                    <div class="facility-booking-panel border rounded-4 bg-white">
+                        <div class="facility-booking-panel-heading d-flex align-items-center gap-3 p-3 border-bottom">
+                            <span class="facility-booking-icon" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span>
+                            <h2 id="facility-description" class="h5 mb-0">About this facility</h2>
+                        </div>
+                        <p class="m-0 p-3 lg:p-4 text-break">{{ facility.description }}</p>
                     </div>
                 </section>
             {% endif %}
-            <section class="col-12 {{ facility.description ? 'lg:col-8' }}" aria-labelledby="facility-schedule">
-                <div class="border rounded-3 bg-1 p-4">
-                    <h2 id="facility-schedule" class="h4 mb-3">Daily schedule</h2>
-                    <twig:User:FacilityHours facilityId="{{ facility.id }}" />
-                </div>
-            </section>
         </div>
     </div>
 {% endblock %}

@@ -1,4 +1,4 @@
-<button type="button" class="btn btn-outline w-100 justify-content-start text-start" id="{{ id }}"
+<button type="button" class="btn btn-outline theme-inverse w-100 d-flex align-items-center justify-content-between gap-2 text-start" id="{{ id }}"
         aria-labelledby="{{ id }}-label {{ id }}-value"
     {% if mondayOnly %}
         data-facility-first-monday disabled
@@ -18,4 +18,5 @@
     <span id="{{ id }}-value" data-bs-datepicker-display>
         {{ value ? value|date('j M Y') : 'Select a date' }}
     </span>
+    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
 </button>

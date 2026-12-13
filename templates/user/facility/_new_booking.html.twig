@@ -1,0 +1,12 @@
+{% if types is not empty %}
+    <div>
+        <button type="button" class="btn-solid theme-success" data-bs-toggle="menu" aria-expanded="false">
+            <span aria-hidden="true">＋</span> New booking <span aria-hidden="true">▾</span>
+        </button>
+        <div class="menu">
+            {% for type in types %}
+                <a class="menu-item" href="{{ path('app_facilities', parameters|default({})|merge({type: type.id})) }}#availability-title">{{ type.name }}</a>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

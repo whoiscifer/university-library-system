@@ -29,7 +29,7 @@ final readonly class FacilityTableType implements DataTableTypeInterface
     {
         $href = $this->urlGenerator->generate('app_admin_facility_view', ['id' => $value]);
 
-        return "<a class='stretched-link theme-inverse underline-opacity-20 hover:underline-opacity-100' href='$href'>#$value</a>";
+        return "<a class='facility-admin-id stretched-link' href='$href' aria-label='View facility #$value'>#$value</a>";
     }
 
     #[Override]
@@ -42,20 +42,24 @@ final readonly class FacilityTableType implements DataTableTypeInterface
             ])
             ->add('name', TextColumn::class, [
                 'label' => 'Name',
-                'globalSearchable' => false
+                'className' => 'facility-admin-name',
             ])
             ->add('facilityType', TextColumn::class, [
                 'label' => 'Type',
                 'field' => 'facilityType.name',
-                'globalSearchable' => false
             ])
             ->add('capacity', TextColumn::class, [
                 'label' => 'Capacity',
-                'globalSearchable' => false
+                'globalSearchable' => false,
             ])
             ->add('status', TextColumn::class, [
                 'label' => 'Status',
-                'globalSearchable' => false
+                'globalSearchable' => false,
+                'render' => static fn (string $status): string => sprintf(
+                    '<span class="facility-admin-status%s">%s</span>',
+                    $status === 'ACTIVE' ? ' facility-admin-status-active' : '',
+                    ucfirst(strtolower($status)),
+                ),
             ])
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Facility::class,
@@ -67,8 +71,8 @@ final readonly class FacilityTableType implements DataTableTypeInterface
                             ->join('facility.type', 'facilityType')
                             ->andWhere('facility.deletedAt IS NULL');
                     },
-                    new SearchCriteriaProvider(),
-                ]
+                ],
+                'criteria' => [new SearchCriteriaProvider()],
             ]);
     }
 

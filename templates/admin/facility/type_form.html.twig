@@ -1,12 +1,19 @@
 <turbo-frame id="facility-types-frame">
-    <h3 class="h4 mb-3">{{ editing ? 'Edit facility type' : 'Create facility type' }}</h3>
-    {{ form_start(form) }}
-        {{ form_errors(form) }}
-        {{ form_row(form.name) }}
-        {{ form_row(form.description) }}
-        <div class="d-flex justify-content-end gap-2">
-            <a class="btn btn-outline" href="{{ path('app_admin_facilityType_index') }}">Cancel</a>
-            <button type="submit" class="btn btn-solid theme-primary">{{ editing ? 'Save changes' : 'Create type' }}</button>
+    <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="type-form-title">
+        <header class="facility-admin-panel-heading d-flex align-items-center gap-3 p-3 border-bottom">
+            <span class="facility-admin-icon facility-admin-icon-green" aria-hidden="true"><i class="fa-solid {{ editing ? 'fa-pen' : 'fa-plus' }}"></i></span>
+            <h3 id="type-form-title" class="h5 mb-0">{{ editing ? 'Edit facility type' : 'Create facility type' }}</h3>
+        </header>
+        <div class="p-3 lg:p-4">
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.name) }}
+                {{ form_row(form.description, {attr: {rows: 3}}) }}
+                <div class="facility-admin-actions d-flex justify-content-end flex-wrap gap-2 border-top pt-3 mt-3">
+                    <a class="btn btn-outline theme-inverse" href="{{ path('app_admin_facilityType_index') }}">Cancel</a>
+                    <button type="submit" class="btn btn-solid theme-success">{{ editing ? 'Save changes' : 'Create type' }}</button>
+                </div>
+            {{ form_end(form) }}
         </div>
-    {{ form_end(form) }}
+    </section>
 </turbo-frame>

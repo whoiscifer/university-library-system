@@ -1,0 +1,11 @@
+{% macro section(id, title, icon, tone, description = null) %}
+    <header class="facility-admin-panel-heading d-flex align-items-center gap-3 p-3 border-bottom">
+        <span class="facility-admin-icon facility-admin-icon-{{ tone }}" aria-hidden="true">
+            <i class="fa-solid {{ icon }}"></i>
+        </span>
+        <div>
+            <h2 id="{{ id }}" class="h5 mb-0">{{ title }}</h2>
+            {% if description %}<p class="small fg-2 mb-0 mt-1">{{ description }}</p>{% endif %}
+        </div>
+    </header>
+{% endmacro %}

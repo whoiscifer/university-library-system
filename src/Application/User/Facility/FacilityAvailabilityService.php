@@ -9,6 +9,7 @@ use App\Entity\Booking;
 use App\Entity\Facility;
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -40,6 +41,11 @@ final readonly class FacilityAvailabilityService
     public function getTimezoneLabel(): string
     {
         return str_replace('_', ' ', $this->zone->getName());
+    }
+
+    public function today(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('today', $this->zone);
     }
 
     /**
@@ -76,7 +82,7 @@ final readonly class FacilityAvailabilityService
 
     public function hasBookingDuring(Facility $facility, DateTimeImmutable $startAt, DateTimeImmutable $endAt): bool
     {
-        return $this->overlappingBookings($facility, $startAt, $endAt)
+        return $this->overlappingBookings($startAt, $endAt, $facility)
             ->select('booking.id')
             ->setMaxResults(1)
             ->getQuery()
@@ -87,12 +93,47 @@ final readonly class FacilityAvailabilityService
     public function duringOpeningHours(Facility $facility, DateTimeImmutable $opensAt, DateTimeImmutable $closesAt): array
     {
         /** @var list<Booking> $bookings */
-        $bookings = $this->overlappingBookings($facility, $opensAt, $closesAt)
+        $bookings = $this->overlappingBookings($opensAt, $closesAt, $facility)
             ->select('booking')
             ->orderBy('booking.startAt', 'ASC')
             ->getQuery()
             ->getResult();
 
+        return $this->timeSlots($bookings, $opensAt, $closesAt);
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return array<int, list<Booking>>
+     */
+    public function bookingsForDay(array $ids, DateTimeImmutable $day): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $bookings = $this->overlappingBookings($day, $day->modify('+1 day'))
+            ->select('booking', 'IDENTITY(booking.facility) AS facilityId')
+            ->andWhere('booking.facility IN (:facilities)')
+            ->setParameter('facilities', $ids, ArrayParameterType::INTEGER)
+            ->orderBy('booking.startAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $byFacility = [];
+        foreach ($bookings as $row) {
+            $byFacility[$row['facilityId']][] = $row[0];
+        }
+
+        return $byFacility;
+    }
+
+    /**
+     * @param list<Booking> $bookings
+     * @return list<array{start: DateTimeImmutable, end: DateTimeImmutable, status: 'available'|'booked'}>
+     */
+    public function timeSlots(array $bookings, DateTimeImmutable $opensAt, DateTimeImmutable $closesAt): array
+    {
         $slots = [];
         $cursor = $opensAt;
         $displayZone = $opensAt->getTimezone();
@@ -123,19 +164,24 @@ final readonly class FacilityAvailabilityService
         return $slots;
     }
 
-    private function overlappingBookings(Facility $facility, DateTimeImmutable $startAt, DateTimeImmutable $endAt): QueryBuilder
+    private function overlappingBookings(DateTimeImmutable $startAt, DateTimeImmutable $endAt, ?Facility $facility = null): QueryBuilder
     {
         // Doctrine hydrates the timezone-less booking columns in PHP's default timezone.
         $storageZone = new DateTimeZone(date_default_timezone_get());
 
-        return $this->em->createQueryBuilder()
+        $query = $this->em->createQueryBuilder()
             ->from(Booking::class, 'booking')
-            ->where('booking.facility = :facilityId')
-            ->andWhere('booking.deletedAt IS NULL')
+            ->where('booking.deletedAt IS NULL')
             ->andWhere('booking.startAt < :endAt')
             ->andWhere('booking.endAt > :startAt')
-            ->setParameter('facilityId', $facility->id, Types::INTEGER)
             ->setParameter('startAt', $startAt->setTimezone($storageZone), Types::DATETIME_IMMUTABLE)
             ->setParameter('endAt', $endAt->setTimezone($storageZone), Types::DATETIME_IMMUTABLE);
+
+        if ($facility !== null) {
+            $query->andWhere('booking.facility = :facilityId')
+                ->setParameter('facilityId', $facility->id, Types::INTEGER);
+        }
+
+        return $query;
     }
 }

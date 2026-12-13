@@ -1,4 +1,8 @@
 <div class="d-flex gap-2">
-    <a href="{{ path('app_admin_facilityType_edit', {id: value}) }}" class="btn btn-outline btn-sm">Edit</a>
-    <a href="{{ path('app_admin_facilityType_delete', {id: value}) }}" class="btn btn-outline btn-sm theme-danger">Delete</a>
+    <a href="{{ path('app_admin_facilityType_edit', {id: value}) }}" class="btn btn-outline btn-sm theme-success">
+        <i class="fa-solid fa-pen me-1" aria-hidden="true"></i>Edit
+    </a>
+    <a href="{{ path('app_admin_facilityType_delete', {id: value}) }}" class="btn btn-outline btn-sm theme-danger">
+        <i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Delete
+    </a>
 </div>

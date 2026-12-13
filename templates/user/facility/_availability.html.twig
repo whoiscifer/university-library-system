@@ -1,0 +1,107 @@
+{% set statuses = {'available': 'Available', 'booked': 'Booked', 'closed': 'Closed', 'elapsed': 'Elapsed'} %}
+{% set dateValue = day ? day|date('Y-m-d', false) : '' %}
+{% set isStaffChart = staffChart|default(false) %}
+
+<section class="{{ isStaffChart ? 'facility-admin-panel bg-white ' }}border rounded-4" aria-labelledby="availability-title">
+    <div class="p-4 border-bottom bg-1 rounded-top-4">
+        <h2 id="availability-title" class="h4 mb-3">Room availability</h2>
+        <form method="get" action="{{ path(isStaffChart ? 'app_admin_bookings' : 'app_facilities') }}" class="row g-3 align-items-end">
+            <div class="col-12 sm:col-6 lg:col-3">
+                <label for="availability-date" class="form-label">Date</label>
+                <input id="availability-date" class="form-control" type="date" name="date" value="{{ dateValue }}" required>
+            </div>
+            <div class="col-12 sm:col-6 lg:col-4">
+                <label for="availability-type" class="form-label">Facility type</label>
+                <select id="availability-type" class="form-select" name="type">
+                    <option value="">All facility types</option>
+                    {% for type in types %}
+                        <option value="{{ type.id }}" {% if typeId == type.id %}selected{% endif %}>{{ type.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 sm:col-6 lg:col-3">
+                <label for="availability-people" class="form-label">People</label>
+                <input id="availability-people" class="form-control" type="number" name="people"
+                       min="1" inputmode="numeric" placeholder="Any capacity" value="{{ people }}">
+            </div>
+            <div class="col-12 sm:col-6 lg:col-2">
+                <button class="btn-solid theme-success w-100" type="submit">Show availability</button>
+            </div>
+        </form>
+    </div>
+
+    {% if day is null %}
+        <p class="fg-danger p-4 mb-0" role="alert">Enter a valid date to view room availability.</p>
+    {% elseif chart.rows is empty %}
+        <p class="p-4 mb-0" role="status">No facilities match these filters.</p>
+    {% else %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-4">
+            <div>
+                <p class="fw-bold mb-0">{{ day|date('l, j M Y', false) }}</p>
+                <p class="small fg-2 mb-0">{{ timezoneLabel }} · {{ isStaffChart ? 'Select a blue reservation to view its details.' : 'Select a green time range to book.' }}</p>
+            </div>
+            <ul class="list-unstyled d-flex flex-wrap gap-3 small mb-0" aria-label="Availability legend">
+                {% for key, label in statuses %}
+                    <li class="d-flex align-items-center gap-2">
+                        <span class="facility-slot-key facility-slot-{{ key }}" aria-hidden="true"></span>{{ label }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="facility-chart-scroll" tabindex="0" role="region" aria-label="Room timetable">
+            <table class="facility-chart" aria-label="Facility availability for {{ dateValue }}">
+                <thead>
+                    <tr>
+                        <th scope="col" class="facility-chart-room">Facility</th>
+                        <th scope="col">
+                            <span class="visually-hidden">Times and availability</span>
+                            <div class="facility-chart-hours" aria-hidden="true">
+                                {% for hour in chart.hours %}<span>{{ '%02d:00'|format(hour) }}</span>{% endfor %}
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in chart.rows %}
+                        <tr>
+                            <th scope="row" class="facility-chart-room">
+                                <a class="facility-room-link" href="{{ isStaffChart ? path('app_admin_facility_view', {id: row.facility.id}) : path('app_facility_view', {id: row.facility.id, date: dateValue}) }}">{{ row.facility.name }}</a>
+                                <span class="d-block small fw-normal fg-2">{{ row.facility.type.name }} · {{ row.facility.capacity }} {{ row.facility.capacity == 1 ? 'person' : 'people' }}</span>
+                                {% if isStaffChart and row.facility.status != 'ACTIVE' %}
+                                    <span class="facility-admin-status mt-1">{{ row.facility.status|lower|capitalize }}</span>
+                                {% endif %}
+                            </th>
+                            <td>
+                                <div class="facility-chart-track" style="--facility-hours: {{ chart.hours|length }}">
+                                    {% for band in row.bands %}
+                                        {% set description = band.start ~ ' – ' ~ band.end ~ ' · ' ~ statuses[band.status] %}
+                                        {% set classes = 'facility-chart-band facility-slot-' ~ band.status %}
+                                        {% if isStaffChart and band.bookingIds|default([]) is not empty %}
+                                            <div class="{{ classes }} facility-admin-chart-links" style="--facility-minutes: {{ band.minutes }}" data-status="{{ band.status }}">
+                                                {% for bookingId in band.bookingIds %}
+                                                    <a href="{{ path('app_admin_booking_view', {id: bookingId, date: dateValue, type: typeId, people: people}) }}"
+                                                       title="{{ description }}" aria-label="Booking #{{ bookingId }}, {{ row.facility.name }}, {{ description }}">#{{ bookingId }}</a>
+                                                {% endfor %}
+                                            </div>
+                                        {% elseif not isStaffChart and band.bookingStart %}
+                                            <a class="{{ classes }}" style="--facility-minutes: {{ band.minutes }}" data-status="{{ band.status }}"
+                                               title="{{ description }}" aria-label="Book {{ row.facility.name }}, {{ description }}"
+                                               href="{{ path('app_booking', {id: row.facility.id, date: dateValue, start: band.bookingStart, end: band.bookingEnd, from: 'chart', type: typeId, people: people}) }}">
+                                                {% if band.minutes >= 50 %}<span aria-hidden="true">{{ band.start }}</span>{% endif %}
+                                            </a>
+                                        {% else %}
+                                            <span class="{{ classes }}" style="--facility-minutes: {{ band.minutes }}" data-status="{{ band.status }}" title="{{ description }}">
+                                                <span class="visually-hidden">{{ description }}</span>
+                                                {% if band.status == 'booked' and band.minutes >= 60 %}<span aria-hidden="true">{{ band.start }} – {{ band.end }}</span>{% endif %}
+                                            </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>

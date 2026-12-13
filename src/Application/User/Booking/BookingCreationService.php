@@ -17,8 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class BookingCreationService
 {
-    private const int MAX_DURATION_SECONDS = 2 * 3600;
-    private const int MAX_BOOKINGS_PER_DAY = 2;
+    public const int MAX_DURATION_SECONDS = 2 * 3600;
+    public const int MAX_BOOKINGS_PER_DAY = 2;
 
     public function __construct(
         private EntityManagerInterface $em,

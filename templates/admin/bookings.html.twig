@@ -1,11 +1,44 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% block title %}Bookings · ULibrary{% endblock %}
 
 {% block content %}
-    <h1 class="mb-4">Bookings</h1>
-    {% for message in app.flashes('booking_success') %}
-        <div class="alert theme-success" role="status">{{ message }}</div>
-    {% endfor %}
-    <twig:Admin:RecordsDataTable id="bookings-table" datatable="{{ datatable }}" />
+    {% set showRecords = datatable is defined %}
+    <div class="admin-facilities facility-admin-booking-page">
+        <nav class="d-flex align-items-center gap-2 fg-2 small mb-3" aria-label="Breadcrumb">
+            <a href="{{ path('app_admin_home') }}" class="fg-2">Administration</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Bookings</span>
+        </nav>
+        <header class="facility-admin-hero d-flex align-items-center flex-wrap gap-3 rounded-4 border p-4 lg:p-5 mb-4">
+            <span class="facility-admin-icon facility-admin-form-hero-icon facility-admin-icon-blue" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+            <div class="facility-admin-intro">
+                <h1 class="facility-admin-title mb-2">Bookings</h1>
+                <p class="mb-0">Review room reservations and manage individual bookings.</p>
+            </div>
+        </header>
+
+        {% for message in app.flashes('booking_success') %}
+            <p class="alert theme-success" role="status">{{ message }}</p>
+        {% endfor %}
+
+        <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Booking views">
+            <a href="{{ path('app_admin_bookings', filters) }}" class="btn {{ showRecords ? 'btn-outline theme-inverse' : 'btn-solid theme-success' }}"{% if not showRecords %} aria-current="page"{% endif %}>
+                <i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Availability chart
+            </a>
+            <a href="{{ path('app_admin_bookings', filters|merge({view: 'records'})) }}" class="btn {{ showRecords ? 'btn-solid theme-success' : 'btn-outline theme-inverse' }}"{% if showRecords %} aria-current="page"{% endif %}>
+                <i class="fa-solid fa-list me-2" aria-hidden="true"></i>Booking records
+            </a>
+        </nav>
+
+        {% if showRecords %}
+            <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="booking-records">
+                {{ heading.section('booking-records', 'Booking records', 'fa-list', 'green', 'Search by facility or member. Times are shown in ' ~ timezoneLabel ~ '.') }}
+                <twig:Admin:RecordsDataTable id="bookings-table" datatable="{{ datatable }}" />
+            </section>
+        {% else %}
+            {% include '@User/facility/_availability.html.twig' with {staffChart: true} %}
+        {% endif %}
+    </div>
 {% endblock %}

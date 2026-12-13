@@ -1,4 +1,5 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% set pageTitle = facility ? 'Modify facility' : 'Create facility' %}
 
@@ -10,95 +11,120 @@
 {% endblock %}
 
 {% block content %}
-    <a href="{{ path('app_admin_facility') }}" class="d-inline-block mb-3">
-        Back to facilities
-    </a>
+    <div class="admin-facilities facility-admin-form-page">
+        <a href="{{ path('app_admin_facility') }}" class="facility-admin-id d-inline-flex align-items-center gap-2 small mb-3">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            Back to facilities
+        </a>
 
-    <h1 class="mb-4">
-        {{ pageTitle }}
-    </h1>
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 mb-4 d-flex align-items-center gap-3">
+            <span class="facility-admin-icon facility-admin-form-hero-icon facility-admin-icon-green" aria-hidden="true">
+                <i class="fa-solid fa-building"></i>
+            </span>
+            <div class="facility-admin-intro">
+                <h1 class="facility-admin-title mb-2">{{ pageTitle }}</h1>
+                <p class="mb-0 text-break">{{ facility ? facility.name : 'Set the room details and when members can book it.' }}</p>
+            </div>
+        </header>
 
-    {{ form_start(form, {attr: {id: 'facility-form'}}) }}
-        {{ form_errors(form) }}
-        <div class="row g-3">
-            <div class="col-12 lg:col-5">
-                <section class="border rounded p-4 mb-3" aria-labelledby="details-title">
-                    <h2 id="details-title" class="h4 mb-3">Facility details</h2>
-                    {{ form_row(form.name, {label: 'Facility name', attr: {maxlength: 255}}) }}
-                    {{ form_row(form.type, {label: 'Facility type', attr: {class: 'form-control'}}) }}
-                    {% if form.type.vars.choices is empty %}
-                        <p class="form-text">Add a facility type before creating a facility.</p>
-                    {% endif %}
-                    {{ form_row(form.capacity, {label: 'Capacity (people)', attr: {min: 1}}) }}
-                    {{ form_row(form.description, {label: 'Description (optional)', attr: {rows: 3, maxlength: 255}}) }}
+        {{ form_start(form, {attr: {id: 'facility-form'}}) }}
+            {{ form_errors(form) }}
+            <div class="facility-admin-form-grid{{ form.excludedDates is defined ? ' has-closed-dates' }}">
+                <section class="facility-admin-panel facility-admin-details border rounded-4 bg-white" aria-labelledby="details-title">
+                    {{ heading.section('details-title', 'Facility details', 'fa-clipboard-list', 'green') }}
+                    <div class="p-3 lg:p-4">
+                        {{ form_row(form.name, {label: 'Facility name', attr: {maxlength: 255}}) }}
+                        <div class="row g-3">
+                            <div class="col-12 sm:col-7">
+                                {{ form_row(form.type, {label: 'Facility type'}) }}
+                                {% if form.type.vars.choices is empty %}
+                                    <p class="form-text mt-0 mb-3">Add a facility type before creating a facility.</p>
+                                {% endif %}
+                            </div>
+                            <div class="col-12 sm:col-5">
+                                {{ form_row(form.capacity, {label: 'Capacity (people)', attr: {min: 1}}) }}
+                            </div>
+                        </div>
+                        {{ form_row(form.description, {label: 'Description (optional)', attr: {rows: 3, maxlength: 255}, row_attr: {class: 'mb-0'}}) }}
+                    </div>
                 </section>
+
+                <section class="facility-admin-panel facility-admin-hours border rounded-4 bg-white" aria-labelledby="hours-title">
+                    {{ heading.section('hours-title', 'Weekly opening hours', 'fa-clock', 'blue', form.operatingHours is defined ? 'Malaysia time (UTC+8)' : null) }}
+                    <div class="p-3 lg:p-4">
+                        {% if form.operatingHours is defined %}
+                            <div class="row g-3">
+                                <div class="col-12 sm:col-6 mb-3">
+                                    <label class="form-label" for="{{ form.weekStart.vars.id }}-picker">First Monday</label>
+                                    <div data-facility-date>
+                                        {{ form_widget(form.weekStart, {type: 'hidden'}) }}
+                                        <twig:Admin:DatePicker id="{{ form.weekStart.vars.id ~ '-picker' }}"
+                                                               value="{{ form.weekStart.vars.value }}"
+                                                               mondayOnly="{{ true }}">
+                                            First Monday
+                                        </twig:Admin:DatePicker>
+                                    </div>
+                                    {{ form_errors(form.weekStart) }}
+                                </div>
+                                <div class="col-12 sm:col-6">
+                                    {{ form_row(form.repeatWeeks, {label: 'Number of weeks', attr: {min: 1}}) }}
+                                </div>
+                            </div>
+                            <p class="facility-admin-hours-note small rounded-3 d-flex align-items-baseline gap-2 p-3 mb-3">
+                                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                Leave both times blank for a closed day.
+                            </p>
+                            {{ form_errors(form.operatingHours) }}
+                            <div class="overflow-x-auto border rounded-3" tabindex="0" role="region" aria-label="Weekly schedule">
+                                <table id="weekly-hours" class="table align-middle mb-0">
+                                    <thead>
+                                        <tr><th scope="col">Day</th><th scope="col">Opens</th><th scope="col">Closes</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for day, hours in form.operatingHours %}
+                                            <tr>
+                                                <th scope="row">{{ day }}{{ form_errors(hours) }}</th>
+                                                {% for field, label in {opensAt: 'opening time', closesAt: 'closing time'} %}
+                                                    <td>
+                                                        {{ form_widget(hours[field], {attr: {'aria-label': day ~ ' ' ~ label}}) }}
+                                                        {{ form_errors(hours[field]) }}
+                                                    </td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="mb-0">This facility uses a custom calendar. Its schedule is preserved when you save the facility details.</p>
+                        {% endif %}
+                    </div>
+                </section>
+
                 {% if form.excludedDates is defined %}
-                <section class="border rounded p-4" aria-labelledby="dates-title">
-                    <h2 id="dates-title" class="h4">Closed dates</h2>
-                    <p class="form-text">Choose dates to skip in the weekly schedule.</p>
-                    {{ form_errors(form.excludedDates) }}
-                    {% for date in form.excludedDates %}
-                        {{ form_errors(date) }}
-                    {% endfor %}
-                    <twig:Admin:ClosedDates fieldName="{{ form.excludedDates.vars.full_name }}"
-                                            :dates="form.excludedDates|map(date => date.vars.value)" />
-                    {% do form.excludedDates.setRendered() %}
-                </section>
+                    <section class="facility-admin-panel facility-admin-closed border rounded-4 bg-white" aria-labelledby="dates-title">
+                        {{ heading.section('dates-title', 'Closed dates', 'fa-calendar-xmark', 'slate', 'Skip specific dates in the weekly schedule.') }}
+                        <div class="p-3 lg:p-4">
+                            {{ form_errors(form.excludedDates) }}
+                            {% for date in form.excludedDates %}
+                                {{ form_errors(date) }}
+                            {% endfor %}
+                            <twig:Admin:ClosedDates fieldName="{{ form.excludedDates.vars.full_name }}"
+                                                    :dates="form.excludedDates|map(date => date.vars.value)" />
+                            {% do form.excludedDates.setRendered() %}
+                        </div>
+                    </section>
                 {% endif %}
             </div>
-            <div class="col-12 lg:col-7">
-                <section class="border rounded p-4" aria-labelledby="hours-title">
-                    <h2 id="hours-title" class="h4">Weekly opening hours</h2>
-                    {% if form.operatingHours is defined %}
-                    <p class="form-text">Malaysia time (UTC+8)</p>
-                    <div class="row g-2">
-                        <div class="col-12 sm:col-6 mb-3">
-                            <label class="form-label" for="{{ form.weekStart.vars.id }}-picker">First Monday</label>
-                            <div data-facility-date>
-                                {{ form_widget(form.weekStart, {type: 'hidden'}) }}
-                                <twig:Admin:DatePicker id="{{ form.weekStart.vars.id ~ '-picker' }}"
-                                                       value="{{ form.weekStart.vars.data ? form.weekStart.vars.data|date('Y-m-d') : '' }}"
-                                                       mondayOnly="{{ true }}">
-                                    First Monday
-                                </twig:Admin:DatePicker>
-                            </div>
-                            {{ form_errors(form.weekStart) }}
-                        </div>
-                        <div class="col-12 sm:col-6">{{ form_row(form.repeatWeeks, {label: 'Number of weeks', attr: {min: 1}}) }}</div>
-                    </div>
-                    <p class="form-text">Leave both times empty for a day the facility is closed.</p>
-                    {{ form_errors(form.operatingHours) }}
-                    <div class="table-responsive">
-                        <table id="weekly-hours" class="table align-middle">
-                            <thead><tr><th scope="col">Day</th><th scope="col">Opens</th><th scope="col">Closes</th></tr></thead>
-                            <tbody>
-                            {% for day, hours in form.operatingHours %}
-                                <tr>
-                                    <th scope="row">{{ day }}{{ form_errors(hours) }}</th>
-                                    {% for field, label in {opensAt: 'opening time', closesAt: 'closing time'} %}
-                                        <td>
-                                            {{ form_widget(hours[field], {attr: {'aria-label': day ~ ' ' ~ label}}) }}
-                                            {{ form_errors(hours[field]) }}
-                                        </td>
-                                    {% endfor %}
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                        <p>This facility uses a custom calendar. Its schedule is preserved when you save the facility details.</p>
-                    {% endif %}
-                </section>
-            </div>
-        </div>
 
-        <div class="mt-3 text-end">
-            <button type="submit" class="btn btn-solid theme-primary">
-                {{ facility ? 'Save changes' : 'Create facility' }}
-            </button>
-        </div>
-    {{ form_end(form) }}
+            <div class="facility-admin-actions d-flex justify-content-end flex-wrap gap-2 border-top mt-4 pt-3">
+                <a class="btn btn-outline theme-inverse" href="{{ facility ? path('app_admin_facility_view', {id: facility.id}) : path('app_admin_facility') }}">Cancel</a>
+                <button type="submit" class="btn btn-solid theme-success">
+                    <i class="fa-solid {{ facility ? 'fa-check' : 'fa-plus' }} me-2" aria-hidden="true"></i>{{ facility ? 'Save changes' : 'Create facility' }}
+                </button>
+            </div>
+        {{ form_end(form) }}
+    </div>
 
     {% if form.operatingHours is defined %}
         <script type="module">

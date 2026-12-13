@@ -9,9 +9,12 @@ use App\Application\Admin\FacilityType\FacilityTypeTableType;
 use App\Entity\Facility;
 use DateTime;
 use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\ObjectMapper\ObjectMapperInterface;
@@ -30,7 +33,7 @@ class FacilityController extends AbstractController
     }
 
     #[Route('', name: 'app_admin_facility', methods: ['GET'])]
-    public function index(Request $request, DataTableFactory $dataTableFactory): Response
+    public function index(Request $request, DataTableFactory $dataTableFactory, EntityManagerInterface $em): Response
     {
         $table = $dataTableFactory->createFromType(FacilityTypeTableType::class)
             ->setName('facility_types_datatables')
@@ -48,7 +51,17 @@ class FacilityController extends AbstractController
             return $table->getResponse();
         }
 
-        return $this->render('admin/facility/index.html.twig', ['datatable' => $table]);
+        $overview = $em->createQueryBuilder()
+            ->select('COUNT(facility.id) AS total', 'COUNT(DISTINCT facilityType.id) AS types')
+            ->addSelect('SUM(CASE WHEN facility.status = :active THEN 1 ELSE 0 END) AS active')
+            ->from(Facility::class, 'facility')
+            ->join('facility.type', 'facilityType')
+            ->where('facility.deletedAt IS NULL')
+            ->setParameter('active', 'ACTIVE', Types::STRING)
+            ->getQuery()
+            ->getSingleResult();
+
+        return $this->render('admin/facility/index.html.twig', ['datatable' => $table, 'overview' => $overview]);
     }
 
     #[Route('/{id}', name: 'app_admin_facility_view', methods: ['GET'])]
@@ -63,10 +76,12 @@ class FacilityController extends AbstractController
     }
 
     #[Route('/new', name: 'app_admin_facility_create', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $em): Response
+    public function new(Request $request, EntityManagerInterface $em, #[Autowire('%app.timezone%')] string $timezone): Response
     {
         $dto = new CreateFacilityDto();
-        $dto->weekStart = new DateTimeImmutable();
+        $today = new DateTimeImmutable('today', new DateTimeZone($timezone));
+        $monday = $today->format('N') === '1' ? $today : $today->modify('next monday');
+        $dto->weekStart = new DateTimeImmutable($monday->format('Y-m-d'));
         $form = $this->createForm(CreateFacilityDto::class, $dto);
 
         $form->handleRequest($request);

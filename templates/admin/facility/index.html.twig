@@ -1,34 +1,81 @@
 {% extends '@Admin/layout.html.twig' %}
 {% block title %}Facilities · ULibrary{% endblock %}
 {% block content %}
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-        <h1 class="mb-0">Facilities</h1>
-        <button type="button" class="btn btn-outline theme-secondary" data-bs-toggle="dialog"
-                data-bs-target="#facility-types-dialog" aria-haspopup="dialog" aria-controls="facility-types-dialog">
-            Manage facility types
-        </button>
+    <div class="admin-facilities">
+        <nav class="d-flex align-items-center gap-2 fg-2 small mb-3" aria-label="Breadcrumb">
+            <a href="{{ path('app_admin_home') }}" class="fg-2">Administration</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Facilities</span>
+        </nav>
+
+        <header class="facility-admin-hero position-relative overflow-hidden rounded-4 border mb-4">
+            <img class="facility-admin-photo" src="{{ asset('images/library-study-room.webp') }}" alt="" width="720" height="480">
+            <div class="facility-admin-intro position-relative p-4 lg:p-5">
+                <h1 class="facility-admin-title mb-2">Facilities</h1>
+                <p class="mb-4">Manage study rooms, labs and their opening hours.</p>
+                <button type="button" class="btn btn-outline theme-success bg-white" data-bs-toggle="dialog"
+                        data-bs-target="#facility-types-dialog" aria-haspopup="dialog" aria-controls="facility-types-dialog">
+                    <i class="fa-solid fa-layer-group me-2" aria-hidden="true"></i>Manage facility types
+                </button>
+            </div>
+        </header>
+
+        {% for message in app.flashes('success') %}
+            <p role="status" class="alert theme-success">{{ message }}</p>
+        {% endfor %}
+
+        {% if overview is defined %}
+            <dl class="facility-admin-overview mb-4" aria-label="Facility overview">
+                {% set metrics = [
+                    {label: 'Total facilities', value: overview.total, icon: 'fa-building', tone: 'slate'},
+                    {label: 'Active facilities', value: overview.active ?? 0, icon: 'fa-circle-check', tone: 'green'},
+                    {label: 'Facility types in use', value: overview.types, icon: 'fa-layer-group', tone: 'blue'}
+                ] %}
+                {% for metric in metrics %}
+                    <div class="facility-admin-metric d-flex align-items-center gap-3 border rounded-4 p-3 bg-white">
+                        <span class="facility-admin-icon facility-admin-icon-{{ metric.tone }}" aria-hidden="true">
+                            <i class="fa-solid {{ metric.icon }}"></i>
+                        </span>
+                        <div>
+                            <dt class="fg-2 small fw-normal">{{ metric.label }}</dt>
+                            <dd class="fs-xl fw-bold lh-sm mb-0">{{ metric.value|number_format }}</dd>
+                        </div>
+                    </div>
+                {% endfor %}
+            </dl>
+        {% endif %}
+
+        <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="facility-directory-title">
+            <header class="facility-admin-panel-heading d-flex align-items-center gap-3 p-3 border-bottom">
+                <span class="facility-admin-icon facility-admin-icon-green" aria-hidden="true">
+                    <i class="fa-solid fa-list"></i>
+                </span>
+                <div>
+                    <h2 id="facility-directory-title" class="h5 mb-1">Facility directory</h2>
+                    <p class="small fg-2 mb-0">Search by name or type. Select a row to view or edit a facility.</p>
+                </div>
+            </header>
+            <twig:Admin:RecordsDataTable
+                id="facilities-table"
+                datatable="{{ datatable }}"
+                createLabel="Create facility"
+                createUrl="{{ path('app_admin_facility_create') }}"
+            />
+        </section>
+
+        <dialog id="facility-types-dialog" class="dialog dialog-xl facility-admin-types-dialog" aria-labelledby="facility-types-title">
+            <div class="dialog-header gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="facility-admin-icon facility-admin-icon-green" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+                    <h2 class="dialog-title mb-0" id="facility-types-title">Facility types</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+            </div>
+            <div class="dialog-body overflow-x-auto">
+                <turbo-frame id="facility-types-frame" src="{{ path('app_admin_facilityType_index') }}" loading="lazy">
+                    <p role="status" class="mb-0">Loading facility types…</p>
+                </turbo-frame>
+            </div>
+        </dialog>
     </div>
-    {% for message in app.flashes('success') %}
-        <p role="status" class="alert theme-success">{{ message }}</p>
-    {% endfor %}
-
-    <twig:Admin:RecordsDataTable
-        id="facilities-table"
-        datatable="{{ datatable }}"
-        createLabel="Create facility"
-        createUrl="{{ path('app_admin_facility_create') }}"
-
-    />
-
-    <dialog id="facility-types-dialog" class="dialog dialog-xl" aria-labelledby="facility-types-title">
-        <div class="dialog-header">
-            <h2 class="dialog-title" id="facility-types-title">Facility types</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
-        </div>
-        <div class="dialog-body overflow-x-auto">
-            <turbo-frame id="facility-types-frame" src="{{ path('app_admin_facilityType_index') }}" loading="lazy">
-                <p role="status" class="mb-0">Loading facility types…</p>
-            </turbo-frame>
-        </div>
-    </dialog>
 {% endblock %}

@@ -1,16 +1,23 @@
 <turbo-frame id="facility-types-frame">
-    <h3 class="h4 mb-3">Delete facility type</h3>
-    {% if inUse %}
-        <p class="alert theme-warning"><strong>{{ facilityType.name }}</strong> is still used by a facility.</p>
-        <a class="btn btn-outline" href="{{ path('app_admin_facilityType_index') }}">Back to facility types</a>
-    {% else %}
-        <p>Delete <strong>{{ facilityType.name }}</strong>?</p>
-        {{ form_start(form) }}
-            {{ form_errors(form) }}
-            <div class="d-flex justify-content-end gap-2">
-                <a class="btn btn-outline" href="{{ path('app_admin_facilityType_index') }}">Cancel</a>
-                <button type="submit" class="btn btn-solid theme-danger">Delete type</button>
-            </div>
-        {{ form_end(form) }}
-    {% endif %}
+    <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="type-delete-title">
+        <header class="facility-admin-panel-heading d-flex align-items-center gap-3 p-3 border-bottom">
+            <span class="facility-admin-icon facility-admin-icon-danger" aria-hidden="true"><i class="fa-solid fa-trash"></i></span>
+            <h3 id="type-delete-title" class="h5 mb-0">Delete facility type</h3>
+        </header>
+        <div class="p-3 lg:p-4">
+            {% if inUse %}
+                <p class="alert theme-warning"><strong>{{ facilityType.name }}</strong> is still used by a facility.</p>
+                <a class="btn btn-outline theme-inverse" href="{{ path('app_admin_facilityType_index') }}">Back to facility types</a>
+            {% else %}
+                <p class="text-break">Delete <strong>{{ facilityType.name }}</strong>?</p>
+                {{ form_start(form) }}
+                    {{ form_errors(form) }}
+                    <div class="facility-admin-actions d-flex justify-content-end flex-wrap gap-2 border-top pt-3 mt-3">
+                        <a class="btn btn-outline theme-inverse" href="{{ path('app_admin_facilityType_index') }}">Cancel</a>
+                        <button type="submit" class="btn btn-solid theme-danger">Delete type</button>
+                    </div>
+                {{ form_end(form) }}
+            {% endif %}
+        </div>
+    </section>
 </turbo-frame>

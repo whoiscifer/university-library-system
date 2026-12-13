@@ -3,16 +3,17 @@
 {% block title %}Cancel booking #{{ booking.id }} · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="container px-0">
-        <h1>Cancel booking #{{ booking.id }}?</h1>
-        <div class="border rounded-3 bg-1 p-4">
+    <div class="admin-facilities facility-admin-booking-page">
+        <div class="facility-admin-panel border rounded-4 bg-white p-4">
+            <span class="facility-admin-icon facility-admin-icon-danger mb-3" aria-hidden="true"><i class="fa-solid fa-xmark"></i></span>
+            <h1 class="h3 mb-3">Cancel booking #{{ booking.id }}?</h1>
             <p><strong>{{ booking.facility.name }}</strong> · {{ booking.user.username }}</p>
-            <p>{{ booking.startAt|date('d M Y H:i', false) }} – {{ booking.endAt|date('d M Y H:i', false) }}</p>
+            <p>{{ booking.startAt|date('d M Y H:i', timezone) }} – {{ booking.endAt|date('d M Y H:i', timezone) }}</p>
             <p>This booking will stay in the list with the status Cancelled.</p>
             {{ form_start(form) }}
                 {{ form_errors(form) }}
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ path('app_admin_booking_view', {id: booking.id}) }}" class="btn btn-outline">Keep booking</a>
+                <div class="facility-admin-actions d-flex flex-wrap gap-2 border-top pt-3">
+                    <a href="{{ path('app_admin_booking_view', {id: booking.id}|merge(filters)) }}" class="btn btn-outline theme-inverse">Keep booking</a>
                     <button type="submit" class="btn btn-solid theme-danger">Confirm cancellation</button>
                 </div>
             {{ form_end(form) }}

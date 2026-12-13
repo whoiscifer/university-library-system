@@ -1,10 +1,33 @@
 {% extends '@User/layout.html.twig' %}
 
-{% block title %}Facilities · ULibrary{% endblock %}
+{% block title %}Facility booking · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="container py-4">
-        <h1 class="mb-4">Facilities</h1>
-        <twig:Admin:RecordsDataTable id="user-facilities-table" datatable="{{ datatable }}" />
+    <div class="container py-4 lg:py-5">
+        {% include '@User/facility/_navigation.html.twig' with {section: 'availability'} only %}
+        {% for message in app.flashes('user_booking_success') %}
+            <p class="alert theme-success mb-4" role="status">
+                <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>{{ message }}
+            </p>
+        {% endfor %}
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+            {% include '@User/facility/_new_booking.html.twig' with {
+                types: types, parameters: {date: day ? day|date('Y-m-d', false) : null, people: people}
+            } only %}
+            {% if directory %}
+                <a class="btn-outline theme-success" href="{{ path('app_facilities') }}">Availability chart</a>
+            {% else %}
+                <a class="btn-outline theme-inverse" href="{{ path('app_facilities', {view: 'rooms'}) }}">Room directory</a>
+            {% endif %}
+        </div>
+
+        {% if directory %}
+            <section class="border rounded-4 p-4" aria-labelledby="directory-title">
+                <h2 id="directory-title" class="h4 mb-3">Room directory</h2>
+                <twig:Admin:RecordsDataTable id="user-facilities-table" datatable="{{ datatable }}" />
+            </section>
+        {% else %}
+            {% include '@User/facility/_availability.html.twig' %}
+        {% endif %}
     </div>
 {% endblock %}
