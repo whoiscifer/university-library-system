@@ -10,17 +10,27 @@
                     <h1 id="wishlist-heading" class="fs-3xl mb-0">Your wishlist</h1>
                     <a class="small fg-body" href="{{ path('app_catalogue') }}">Browse books <span aria-hidden="true">→</span></a>
                 </div>
+                {% for message in app.flashes('warning') %}
+                    <div class="alert alert-warning" role="alert">{{ message }}</div>
+                {% endfor %}
                 {% if books is empty %}
                     <p class="rounded-4 border bg-1 p-4">Your wishlist is empty. Select the star next to a book to save it here.</p>
                 {% else %}
                     <ul class="list-unstyled mb-0 rounded-4 border bg-1 overflow-hidden">
                         {% for book in books %}
-                            <li class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3{% if not loop.last %} border-bottom{% endif %}">
-                                <div>
-                                    <h2 class="fs-lg mb-0 text-break">
+                            <li class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3{% if not loop.last %} border-bottom{% endif %}">
+                                <div class="d-flex align-items-center gap-3 flex-grow-1">
+                                    <a class="d-block flex-shrink-0" style="width: 5rem" href="{{ path('app_catalogue_detail', {id: book.id}) }}" aria-label="View {{ book.title }}">
+                                        <twig:User:BookCover image="{{ covers[book.id] ?? null }}" />
+                                    </a>
+                                    <div class="min-w-0">
+                                    <h2 class="fs-lg mb-1 text-break">
                                         <a class="fg-body" href="{{ path('app_catalogue_detail', {id: book.id}) }}">{{ book.title }}</a>
                                     </h2>
-                                    {% if book.format %}<p class="small fg-2 mb-0">{{ book.format }}</p>{% endif %}
+                                    {% if book.authors %}<p class="small fg-2 mb-1">{{ book.authors }}</p>{% endif %}
+                                    <p class="small fg-2 mb-0">{{ book.availableCopies }} {{ book.availableCopies == 1 ? 'copy' : 'copies' }} in stock</p>
+                                    {% if book.format %}<p class="small fg-2 mb-0 mt-1">{{ book.format }}</p>{% endif %}
+                                    </div>
                                 </div>
                                 <twig:PostLink href="{{ path('app_wishlist_update', {id: book.id, action: 'remove'}) }}"
                                                csrfTokenId="wishlist_update" class="btn-outline btn-sm theme-inverse"

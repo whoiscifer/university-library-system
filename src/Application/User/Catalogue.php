@@ -7,6 +7,7 @@ namespace App\Application\User;
 use App\Entity\Book;
 use App\Entity\Book\Edition;
 use App\Entity\Book\Edition\EditionWork;
+use App\Entity\Borrow;
 use App\Entity\Book\Work\WorkType;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
@@ -23,7 +24,7 @@ final readonly class Catalogue
     {
     }
 
-    /** @return array{books: list<array{id: int, title: string, format: ?string, pages: ?int}>, total: int, page: int, lastPage: int} */
+    /** @return array{books: list<array{id: int, title: string, format: ?string, pages: ?int, authors: string, availableCopies: int}>, total: int, page: int, lastPage: int} */
     public function search(string $search, ?WorkType $category, int $page): array
     {
         $query = $this->bookTitles()
@@ -56,6 +57,8 @@ final readonly class Catalogue
             ->setFirstResult(($page - 1) * self::PAGE_SIZE)
             ->setMaxResults(self::PAGE_SIZE)
             ->getQuery()->getArrayResult();
+
+        $books = $this->withCatalogueMetadata($books);
 
         return ['books' => $books, 'total' => $total, 'page' => $page, 'lastPage' => $lastPage];
     }
@@ -98,7 +101,7 @@ final readonly class Catalogue
     /**
      * @param list<int> $ids
      *
-     * @return list<array{id: int, title: string, format: ?string}>
+     * @return list<array{id: int, title: string, format: ?string, authors: string, availableCopies: int}>
      */
     public function savedEditions(array $ids): array
     {
@@ -106,13 +109,78 @@ final readonly class Catalogue
             return [];
         }
 
-        return $this->bookTitles()
+        $books = $this->bookTitles()
             ->select('edition.id AS id', 'bookAlias.name AS title', 'editionFormat.label AS format')
             ->andWhere('edition.id IN (:ids)')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
             ->orderBy('bookAlias.name', 'ASC')
             ->addOrderBy('edition.id', 'ASC')
             ->getQuery()->getArrayResult();
+
+        return $this->withCatalogueMetadata($books);
+    }
+
+    /** @param list<int> $editionIds
+     *  @return array<int, int>
+     */
+    public function availableCopiesForEditions(array $editionIds): array
+    {
+        if ($editionIds === []) {
+            return [];
+        }
+
+        $rows = $this->em->createQueryBuilder()
+            ->select('edition.id AS editionId', 'COUNT(DISTINCT bookCopy.id) AS availableCopies')
+            ->from(Book::class, 'bookCopy')
+            ->join('bookCopy.edition', 'edition')
+            ->leftJoin(Borrow::class, 'activeBorrow', Join::WITH, 'activeBorrow.book = bookCopy AND activeBorrow.returnedAt IS NULL AND activeBorrow.deletedAt IS NULL')
+            ->where('edition.id IN (:editionIds)')
+            ->andWhere('edition.deletedAt IS NULL AND bookCopy.deletedAt IS NULL')
+            ->andWhere('activeBorrow.id IS NULL')
+            ->setParameter('editionIds', $editionIds, ArrayParameterType::INTEGER)
+            ->groupBy('edition.id')
+            ->getQuery()->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['editionId']] = (int) $row['availableCopies'];
+        }
+
+        return $counts;
+    }
+
+    /** @param list<int> $editionIds
+     *  @return array<int, list<string>>
+     */
+    public function availableLocationsForEditions(array $editionIds): array
+    {
+        if ($editionIds === []) {
+            return [];
+        }
+
+        $rows = $this->em->createQueryBuilder()
+            ->select('edition.id AS editionId', 'bookCopy.shelfLocation AS location')
+            ->from(Book::class, 'bookCopy')
+            ->join('bookCopy.edition', 'edition')
+            ->leftJoin(Borrow::class, 'activeBorrow', Join::WITH, 'activeBorrow.book = bookCopy AND activeBorrow.returnedAt IS NULL AND activeBorrow.deletedAt IS NULL')
+            ->where('edition.id IN (:editionIds)')
+            ->andWhere('edition.deletedAt IS NULL AND bookCopy.deletedAt IS NULL')
+            ->andWhere('activeBorrow.id IS NULL')
+            ->andWhere('bookCopy.shelfLocation IS NOT NULL')
+            ->setParameter('editionIds', $editionIds, ArrayParameterType::INTEGER)
+            ->orderBy('edition.id', 'ASC')
+            ->addOrderBy('bookCopy.shelfLocation', 'ASC')
+            ->getQuery()->getArrayResult();
+
+        $locations = [];
+        foreach ($rows as $row) {
+            $editionId = (int) $row['editionId'];
+            if (!in_array($row['location'], $locations[$editionId] ?? [], true)) {
+                $locations[$editionId][] = $row['location'];
+            }
+        }
+
+        return $locations;
     }
 
     /** @return list<array{id: int, label: string, lft: int, rgt: int}> */
@@ -166,5 +234,42 @@ final readonly class Catalogue
             ->from(Edition::class, 'edition')
             ->where('edition.deletedAt IS NULL')
             ->andWhere('EXISTS ('.$copies->getDQL().')');
+    }
+
+    /** @param list<array{id: int|string}> $editions
+     *  @return list<array<string, mixed>>
+     */
+    private function withCatalogueMetadata(array $editions): array
+    {
+        if ($editions === []) {
+            return [];
+        }
+
+        $ids = array_map(static fn (array $edition): int => (int) $edition['id'], $editions);
+        $authorRows = $this->em->createQueryBuilder()
+            ->select('edition.id AS editionId', 'credit.name AS authorName')
+            ->from(Edition::class, 'edition')
+            ->join('edition.authorCreditSet', 'creditSet')
+            ->join('creditSet.credits', 'credit')
+            ->where('edition.id IN (:editionIds)')
+            ->setParameter('editionIds', $ids, ArrayParameterType::INTEGER)
+            ->orderBy('edition.id', 'ASC')
+            ->addOrderBy('credit.position', 'ASC')
+            ->getQuery()->getArrayResult();
+
+        $authors = [];
+        foreach ($authorRows as $row) {
+            $authors[(int) $row['editionId']][] = $row['authorName'];
+        }
+
+        $availableCopies = $this->availableCopiesForEditions($ids);
+        foreach ($editions as &$edition) {
+            $id = (int) $edition['id'];
+            $edition['authors'] = implode(', ', $authors[$id] ?? []);
+            $edition['availableCopies'] = $availableCopies[$id] ?? 0;
+        }
+        unset($edition);
+
+        return $editions;
     }
 }

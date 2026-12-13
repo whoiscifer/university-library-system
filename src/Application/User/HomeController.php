@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\User;
 
-use App\Entity\Book;
 use App\Entity\Book\Work\WorkType;
 use App\Entity\Facility;
 use App\Entity\User;
@@ -92,7 +91,7 @@ class HomeController extends AbstractController
             'isbn' => $coverProvider->isbnsForEditions([$id])[$id] ?? null,
             'authors' => $catalogue->authorsForEdition($id),
             'workTypes' => $workTypes,
-            'copyCount' => $em->getRepository(Book::class)->count(['edition' => $id, 'deletedAt' => null]),
+            'copyCount' => $catalogue->availableCopiesForEditions([$id])[$id] ?? 0,
             'categories' => $catalogue->categories(),
             'selectedCategory' => $selectedCategory ?? ($workTypes[0] ?? null),
             'returnFilters' => ['q' => $search !== '' ? $search : null, 'page' => $page > 1 ? $page : null, 'category' => $selectedCategory?->id],

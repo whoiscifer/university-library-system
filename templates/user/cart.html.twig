@@ -4,7 +4,13 @@
 
 {% block content %}
     <div class="container py-4 lg:py-5">
-        <div class="row justify-content-center">
+        {% for message in app.flashes('warning') %}
+            <div class="alert alert-warning" role="alert">{{ message }}</div>
+        {% endfor %}
+        {% for message in app.flashes('success') %}
+            <div class="alert alert-success" role="status">{{ message }}</div>
+        {% endfor %}
+        <div class="row g-4 align-items-start">
             <section class="col-12 lg:col-8" aria-labelledby="cart-heading">
                 <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 border-bottom border-subtle-success pb-2 mb-3">
                     <h1 id="cart-heading" class="fs-3xl mb-0">Your cart</h1>
@@ -19,19 +25,72 @@
                 {% else %}
                     <ul class="list-unstyled mb-0 rounded-4 border bg-1 overflow-hidden">
                         {% for book in books %}
-                            <li class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3{% if not loop.last %} border-bottom{% endif %}">
-                                <div>
-                                    <h2 class="fs-lg mb-0 text-break">{{ book.title }}</h2>
-                                    {% if book.format %}<p class="small fg-2 mb-0">{{ book.format }}</p>{% endif %}
+                            <li class="d-flex justify-content-between align-items-center gap-3 p-3{% if not loop.last %} border-bottom{% endif %}">
+                                <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                                    <a class="d-block flex-shrink-0" style="width: 5rem" href="{{ path('app_catalogue_detail', {id: book.id}) }}" aria-label="View {{ book.title }}">
+                                        <twig:User:BookCover image="{{ covers[book.id] ?? null }}" />
+                                    </a>
+                                    <div class="min-w-0">
+                                        <h2 class="fs-lg mb-1 text-break">
+                                            <a class="fg-body" href="{{ path('app_catalogue_detail', {id: book.id}) }}">{{ book.title }}</a>
+                                            {% if book.isbn %}<span class="small fg-2 fw-normal">({{ book.isbn }})</span>{% endif %}
+                                        </h2>
+                                        <ul class="list-unstyled small fg-2 mb-0">
+                                            {% if book.authors %}<li>Authors: {{ book.authors }}</li>{% endif %}
+                                            <li>Location: {{ book.locations is not empty ? book.locations|join(', ') : 'No available copy location' }}</li>
+                                            <li class="{{ book.availableCopies > 0 ? '' : 'fg-danger' }}">{{ book.availableCopies }} {{ book.availableCopies == 1 ? 'copy' : 'copies' }} in stock</li>
+                                        </ul>
+                                    </div>
                                 </div>
                                 <twig:PostLink href="{{ path('app_cart_update', {id: book.id, action: 'remove'}) }}"
-                                               csrfTokenId="cart_update" class="btn-outline btn-sm theme-inverse"
+                                               csrfTokenId="cart_update" class="btn-outline btn-sm theme-inverse flex-shrink-0"
                                                aria-label="Remove {{ book.title }}">Remove</twig:PostLink>
                             </li>
                         {% endfor %}
                     </ul>
                 {% endif %}
             </section>
+            {% if books is not empty %}
+                <aside class="col-12 lg:col-4">
+                    <section class="rounded-4 border bg-1 p-4" aria-labelledby="checkout-heading">
+                        <h2 class="fs-xl mb-3" id="checkout-heading">Borrowing summary</h2>
+                        <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+                            <span class="fg-2">Books</span><strong>{{ books|length }}</strong>
+                        </div>
+                        {% if app.user %}
+                            {% if canBorrowBooks %}
+                            <p class="fs-lg fw-semibold mb-1">You can borrow {{ availableBorrowSlots }} {{ availableBorrowSlots == 1 ? 'more book' : 'more books' }} now.</p>
+                            <p class="small fg-2 mb-3">{{ activeBorrowCount }} of {{ borrowLimit }} allowed borrows are currently active.</p>
+                            {% if not hasValidLibraryCard %}
+                                <p class="small fg-danger" role="alert">A valid library card is required to borrow. <a class="fg-body" href="{{ path('app_profile') }}">Check your account details</a>.</p>
+                            {% elseif hasActiveOverdue %}
+                                <p class="small fg-danger" role="alert">You have an overdue book. Return it before borrowing again.</p>
+                            {% elseif hasUnpaidLateFee %}
+                                <p class="small fg-danger" role="alert">Settle your unpaid late fees before borrowing again.</p>
+                            {% elseif availableBorrowSlots == 0 %}
+                                <p class="small fg-danger" role="alert">You have reached your borrowing limit. Return a book to make room.</p>
+                            {% elseif books|length > availableBorrowSlots %}
+                                <p class="small fg-danger" role="alert">Your cart has more books than your {{ availableBorrowSlots }} remaining borrowing slot(s). Remove some books to continue.</p>
+                            {% elseif hasUnavailableCopy %}
+                                <p class="small fg-danger" role="alert">One or more cart books are out of stock. Remove them before checkout.</p>
+                            {% endif %}
+                            {% else %}
+                                <p class="small fg-danger" role="alert">Only student and lecturer accounts can borrow books.</p>
+                            {% endif %}
+                            {% if canCheckout %}
+                                <twig:PostLink href="{{ path('app_cart_checkout') }}" csrfTokenId="cart_checkout" class="btn-solid theme-success w-100 d-flex justify-content-center">
+                                    Checkout and borrow
+                                </twig:PostLink>
+                            {% else %}
+                                <button class="btn-solid theme-inverse w-100 d-flex justify-content-center" type="button" disabled>Checkout unavailable</button>
+                            {% endif %}
+                            <p class="small fg-2 mb-0 mt-3">Availability is checked again when you submit checkout.</p>
+                        {% else %}
+                            <a class="btn-solid theme-success w-100 d-flex justify-content-center" href="{{ path('app_login') }}">Sign in to checkout</a>
+                        {% endif %}
+                    </section>
+                </aside>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

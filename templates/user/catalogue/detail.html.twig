@@ -42,7 +42,7 @@
                             'Published': book.releaseDate ? book.releaseDate|date('d M Y') : null,
                             'Format': book.format,
                             'Pages': book.pages,
-                            'Library copies': copyCount,
+                            'Copies in stock': copyCount,
                         } %}
                         <dl class="row g-2 my-3">
                             {% for label, value in metadata %}

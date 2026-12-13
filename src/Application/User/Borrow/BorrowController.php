@@ -6,6 +6,7 @@ namespace App\Application\User\Borrow;
 
 use App\Application\Admin\Borrow\Service\BorrowService;
 use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
+use App\Application\User\CatalogueCovers;
 use App\Entity\Book;
 use App\Entity\Borrow;
 use App\Entity\User;
@@ -31,13 +32,72 @@ final class BorrowController extends AbstractController
     }
 
     #[Route('/borrows', name: 'app_user_borrows', methods: ['GET'])]
-    public function index(#[CurrentUser] ?User $currentUser): Response
+    public function index(#[CurrentUser] ?User $currentUser, CatalogueCovers $coverProvider): Response
     {
         if (!$currentUser instanceof User) {
             return $this->redirectToRoute('app_login');
         }
 
-        return $this->render('user/borrows.html.twig');
+        $now = new DateTimeImmutable();
+        $records = $this->borrowRepository->findHistoryByUser($currentUser);
+        $borrows = [];
+        $dueSoonCount = 0;
+        $overdueCount = 0;
+        $dueSoonThreshold = $now->modify('+3 days');
+
+        foreach ($records as $borrow) {
+            $active = $borrow->isActive();
+            $overdue = $active && $borrow->isOverdue($now);
+            $status = $borrow->getStatus($now);
+            if ($overdue) {
+                ++$overdueCount;
+            } elseif ($active && $borrow->dueAt <= $dueSoonThreshold) {
+                ++$dueSoonCount;
+            }
+
+            $borrows[] = [
+                'id' => $borrow->id,
+                'bookId' => $borrow->book->id,
+                'editionId' => $borrow->book->edition->id,
+                'editionIsActive' => $borrow->book->edition->getDeletedAt() === null,
+                'title' => $borrow->book->edition->aliasSet->getPrimaryAlias()->name,
+                'statusKey' => $status->value,
+                'statusLabel' => $status->label(),
+                'borrowedAt' => $borrow->borrowedAt,
+                'dueAt' => $borrow->dueAt,
+                'returnedAt' => $borrow->returnedAt,
+                'expectedLateFee' => $this->feeCalculator->calculateExpectedFee($borrow, $now),
+                'remainingLateFee' => $this->feeCalculator->calculateRemainingBalance($borrow, $now),
+            ];
+        }
+
+        $roles = $currentUser->getRoles();
+        $role = match (true) {
+            in_array(User::ROLE_LECTURER, $roles, true) => 'Lecturer',
+            in_array(User::ROLE_STUDENT, $roles, true) => 'Student',
+            in_array(User::ROLE_STAFF, $roles, true) => 'Staff',
+            in_array(User::ROLE_ADMIN, $roles, true) => 'Administrator',
+            default => 'Library member',
+        };
+        $covers = $coverProvider->forEditions(array_values(array_unique(array_map(
+            static fn (array $borrow): int => (int) $borrow['editionId'],
+            $borrows,
+        ))));
+        foreach ($borrows as &$borrow) {
+            $borrow['cover'] = $covers[$borrow['editionId']] ?? null;
+        }
+        unset($borrow);
+
+        return $this->render('user/borrows.html.twig', [
+            'user' => $currentUser,
+            'roleLabel' => $role,
+            'borrows' => $borrows,
+            'activeBorrowCount' => $this->borrowRepository->countActiveByUser($currentUser),
+            'maxBorrowLimit' => $this->borrowService->getMaxBorrowLimit($currentUser),
+            'dueSoonCount' => $dueSoonCount,
+            'overdueCount' => $overdueCount,
+            'totalUnpaidLateFee' => $this->borrowService->getTotalUnpaidLateFeeForUser($currentUser, $now),
+        ]);
     }
 
     #[Route('/api/borrows/me', name: 'api_borrow_my_history', methods: ['GET'])]

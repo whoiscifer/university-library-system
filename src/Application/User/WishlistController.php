@@ -18,10 +18,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class WishlistController extends AbstractController
 {
     #[Route('', name: 'app_wishlist', methods: ['GET'])]
-    public function index(#[CurrentUser] User $member, SavedBooks $savedBooks, Catalogue $catalogue): Response
+    public function index(#[CurrentUser] User $member, SavedBooks $savedBooks, Catalogue $catalogue, CatalogueCovers $coverProvider): Response
     {
+        $books = $catalogue->savedEditions($savedBooks->editionIds($member));
+
         return $this->render('user/wishlist.html.twig', [
-            'books' => $catalogue->savedEditions($savedBooks->editionIds($member)),
+            'books' => $books,
+            'covers' => $coverProvider->forEditions(array_column($books, 'id')),
         ]);
     }
 

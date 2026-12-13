@@ -123,6 +123,73 @@ details[open] > .catalogue-category-toggle > .catalogue-category-arrow {
     transform: rotate(90deg);
 }
 
+.borrow-dashboard .borrow-hero {
+    border: 1px solid #b9e2c8;
+    border-radius: 1rem;
+    background: linear-gradient(112deg, #fff9dc 0%, #f4f9ee 48%, #e6f6ec 100%);
+}
+
+.borrow-dashboard .borrow-summary-card {
+    height: 100%;
+    padding: 1.15rem;
+    border: 1px solid #dce4dc;
+    border-top: 3px solid #16834a;
+    border-radius: 0.9rem;
+    background: #fff;
+}
+
+.borrow-dashboard .borrow-summary-card[data-tone="warning"] {
+    border-top-color: #c58b23;
+}
+
+.borrow-dashboard .borrow-summary-card[data-tone="danger"] {
+    border-top-color: #bf4b42;
+}
+
+.borrow-dashboard .borrow-summary-value {
+    font-family: "Lora", Georgia, serif;
+    font-size: clamp(1.5rem, 2vw, 2rem);
+    line-height: 1.15;
+}
+
+.borrow-dashboard .borrow-history-table thead th {
+    padding: 0.85rem 1rem;
+    border-bottom-color: #dce4dc;
+    background: #f4f8f4;
+    color: #55645a;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.borrow-dashboard .borrow-history-table tbody td {
+    padding: 1rem;
+    border-bottom-color: #e8ede8;
+}
+
+.borrow-dashboard .borrow-book-cover {
+    width: 3rem;
+    flex: 0 0 3rem;
+}
+
+.borrow-dashboard .borrow-member-card {
+    border: 1px solid #cde5d5;
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #f1f8f2, #fff);
+}
+
+@media (max-width: 575.98px) {
+    .borrow-dashboard .borrow-summary-card {
+        padding: 0.9rem;
+    }
+
+    .borrow-dashboard .borrow-history-table tbody td {
+        padding: 0.8rem;
+    }
+}
+
 .facility-booking-header {
     background: #f0f5ee;
 }

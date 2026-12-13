@@ -27,6 +27,11 @@ final readonly class CartItems
         return isset($this->items()[$editionId]);
     }
 
+    public function clear(): void
+    {
+        $this->requests->getSession()->remove(self::SESSION_KEY);
+    }
+
     public function update(int $editionId, bool $add): bool
     {
         $items = $this->items();

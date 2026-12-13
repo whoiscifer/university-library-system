@@ -91,6 +91,10 @@
                                         <twig:User:BookCover image="{{ cover }}" />
                                         <{{ bookHeading }} class="catalogue-book-title mt-2 mb-0" title="{{ book.title }}">{{ book.title }}</{{ bookHeading }}>
                                     </a>
+                                    {% if book.authors %}
+                                        <p class="small fg-2 mb-0 mt-1 text-truncate" title="{{ book.authors }}">{{ book.authors }}</p>
+                                    {% endif %}
+                                    <p class="small fg-2 mb-0 mt-1">{{ book.availableCopies }} {{ book.availableCopies == 1 ? 'copy' : 'copies' }} in stock</p>
                                     {% if book.format or book.pages %}
                                         <p class="small fg-2 mb-0 mt-1">
                                             {{ book.format }}{{ book.format and book.pages ? ' · ' : '' }}{{ book.pages ? book.pages ~ ' pages' : '' }}

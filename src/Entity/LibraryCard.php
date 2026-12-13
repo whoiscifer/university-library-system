@@ -8,6 +8,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use DateTimeImmutable;
 
 #[ORM\Entity]
 class LibraryCard
@@ -30,5 +31,19 @@ class LibraryCard
     public function __construct()
     {
         $this->renewals = new ArrayCollection();
+    }
+
+    public function isValidAt(?DateTimeImmutable $asOf = null): bool
+    {
+        $asOf ??= new DateTimeImmutable();
+        $latestExpiry = null;
+
+        foreach ($this->renewals as $renewal) {
+            if ($latestExpiry === null || $renewal->expiresAt > $latestExpiry) {
+                $latestExpiry = $renewal->expiresAt;
+            }
+        }
+
+        return $latestExpiry !== null && $latestExpiry > $asOf;
     }
 }

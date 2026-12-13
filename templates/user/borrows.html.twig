@@ -1,831 +1,138 @@
-{% extends 'base.html.twig' %}
+{% extends '@User/layout.html.twig' %}
 
-{% block title %}My Borrows{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    <style>
-        .borrow-page {
-            color: var(--bs-body-color);
-        }
-
-        .borrow-page .page-heading {
-            font-weight: 700;
-            letter-spacing: -.4px;
-        }
-
-        .borrow-stat {
-            border: 1px solid var(--bs-border-color);
-            border-radius: 14px;
-            padding: 20px;
-            height: 100%;
-            background: var(--bs-body-bg);
-        }
-
-        .borrow-stat .stat-label {
-            color: var(--bs-secondary-color);
-            font-size: .85rem;
-            margin-bottom: 8px;
-        }
-
-        .borrow-stat .stat-value {
-            font-size: 1.7rem;
-            font-weight: 700;
-            line-height: 1.2;
-        }
-
-        .borrow-stat .stat-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 11px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--bs-tertiary-bg);
-            font-size: 1.1rem;
-        }
-
-        .borrow-panel {
-            border: 1px solid var(--bs-border-color);
-            border-radius: 14px;
-            background: var(--bs-body-bg);
-            overflow: hidden;
-        }
-
-        .borrow-panel-header {
-            padding: 20px 22px;
-            border-bottom: 1px solid var(--bs-border-color);
-        }
-
-        .borrow-table th {
-            color: var(--bs-secondary-color);
-            font-size: .78rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: .4px;
-            white-space: nowrap;
-            padding: 14px 18px;
-        }
-
-        .borrow-table td {
-            padding: 16px 18px;
-            vertical-align: middle;
-        }
-
-        .borrow-book-icon {
-            width: 42px;
-            height: 48px;
-            flex-shrink: 0;
-            border-radius: 5px;
-            background: var(--bs-tertiary-bg);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--bs-secondary-color);
-        }
-
-        .borrow-filter {
-            border-radius: 20px;
-            padding: 7px 15px;
-            font-size: .85rem;
-            border: 1px solid var(--bs-border-color);
-            background: transparent;
-            color: var(--bs-body-color);
-        }
-
-        .borrow-filter.active {
-            background: var(--bs-primary);
-            color: #fff;
-            border-color: var(--bs-primary);
-        }
-
-        .borrow-filter:hover:not(.active) {
-            background: var(--bs-tertiary-bg);
-        }
-
-        .borrow-notice {
-            border: 1px solid var(--bs-info-border-subtle);
-            background: var(--bs-info-bg-subtle);
-            color: var(--bs-info-text-emphasis);
-            border-radius: 12px;
-            padding: 14px 17px;
-        }
-
-        .borrow-empty {
-            padding: 55px 20px;
-            text-align: center;
-        }
-
-        .borrow-empty-icon {
-            width: 62px;
-            height: 62px;
-            border-radius: 50%;
-            margin: 0 auto 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--bs-tertiary-bg);
-            color: var(--bs-secondary-color);
-            font-size: 1.5rem;
-        }
-
-        .borrow-search {
-            max-width: 260px;
-        }
-
-        @media (max-width: 767px) {
-            .borrow-stat {
-                padding: 15px;
-            }
-
-            .borrow-stat .stat-value {
-                font-size: 1.4rem;
-            }
-
-            .borrow-panel-header {
-                padding: 16px;
-            }
-
-            .borrow-search {
-                max-width: 100%;
-                width: 100%;
-            }
-        }
-    </style>
-{% endblock %}
+{% block title %}My borrows · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="container-fluid py-4 borrow-page">
+    <div class="container py-4 lg:py-5 borrow-dashboard">
+        {% for message in app.flashes('success') %}
+            <div class="alert theme-success mb-4" role="status">{{ message }}</div>
+        {% endfor %}
+        {% for message in app.flashes('warning') %}
+            <div class="alert theme-warning mb-4" role="alert">{{ message }}</div>
+        {% endfor %}
 
-        {# Page heading #}
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <header class="borrow-hero p-4 p-lg-5 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-4">
             <div>
-                <h1 class="h3 page-heading mb-1">My Borrows</h1>
-                <p class="text-muted mb-0">
-                    Keep track of your borrowed books and due dates.
-                </p>
+                <p class="small fg-emphasis-success fw-semibold text-uppercase mb-2">ULibrary · Member area</p>
+                <h1 class="fs-4xl mb-2">Your borrowing activity</h1>
+                <p class="fg-2 mb-0">Hello {{ user.username }}. Keep track of your books and due dates.</p>
             </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn-outline theme-success" href="{{ path('app_profile') }}">My account</a>
+                <a class="btn-solid theme-success" href="{{ path('app_catalogue') }}">Browse books <span aria-hidden="true">→</span></a>
+            </div>
+        </header>
 
-            <a href="{{ path('app_book_index') }}"
-               class="btn btn-primary">
-                <i class="fa-solid fa-book-open me-2"></i>
-                Browse Books
-            </a>
-        </div>
-
-        {# Alert messages #}
-        <div id="borrow-alert"
-             class="alert d-none"
-             role="alert">
-            <span id="borrow-alert-message"></span>
-        </div>
-
-        {# Borrowing information #}
-        <div class="borrow-notice mb-4">
-            <div class="d-flex align-items-start gap-3">
-                <i class="fa-solid fa-circle-info mt-1"></i>
-                <div>
-                    <div class="fw-semibold mb-1">About your borrowed books</div>
-                    <div class="small">
-                        Your borrowing period begins immediately after your online
-                        borrowing request is submitted. Please collect your books
-                        physically from the library. To return a book or request
-                        an extension, please visit the library counter.
+        <div class="row g-4 align-items-start">
+            <div class="col-12 lg:col-8">
+                <section class="row g-3 mb-4" aria-label="Borrowing summary">
+                    <div class="col-6 xl:col-3">
+                        <article class="borrow-summary-card">
+                            <p class="small fg-2 mb-2">Active borrows</p>
+                            <p class="borrow-summary-value fw-bold mb-1">{{ activeBorrowCount }} <span class="small fw-normal fg-2">/ {{ maxBorrowLimit }}</span></p>
+                            <p class="small fg-2 mb-0">Your current limit</p>
+                        </article>
                     </div>
-                </div>
+                    <div class="col-6 xl:col-3">
+                        <article class="borrow-summary-card" data-tone="warning">
+                            <p class="small fg-2 mb-2">Due soon</p>
+                            <p class="borrow-summary-value fw-bold mb-1">{{ dueSoonCount }}</p>
+                            <p class="small fg-2 mb-0">Within 3 days</p>
+                        </article>
+                    </div>
+                    <div class="col-6 xl:col-3">
+                        <article class="borrow-summary-card" data-tone="danger">
+                            <p class="small fg-2 mb-2">Overdue</p>
+                            <p class="borrow-summary-value fw-bold mb-1 {{ overdueCount > 0 ? 'fg-danger' : '' }}">{{ overdueCount }}</p>
+                            <p class="small fg-2 mb-0">Active past due date</p>
+                        </article>
+                    </div>
+                    <div class="col-6 xl:col-3">
+                        <article class="borrow-summary-card" data-tone="warning">
+                            <p class="small fg-2 mb-2">Unpaid late fees</p>
+                            <p class="borrow-summary-value fw-bold mb-1">RM {{ totalUnpaidLateFee|number_format(2, '.', ',') }}</p>
+                            <p class="small fg-2 mb-0">Outstanding balance</p>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="rounded-4 border bg-white overflow-hidden" aria-labelledby="borrow-history-heading">
+                    <div class="p-3 p-lg-4 border-bottom bg-1">
+                        <h2 class="fs-2xl mb-1" id="borrow-history-heading">Borrowing history</h2>
+                        <p class="small fg-2 mb-0">Your borrowing records are loaded from your account.</p>
+                    </div>
+                    {% if borrows is empty %}
+                        <div class="p-4 p-lg-5 text-center">
+                            <p class="fw-semibold mb-1">No borrowing records yet</p>
+                            <p class="small fg-2 mb-3">Books you borrow will appear here with their due dates.</p>
+                            <a class="btn-outline btn-sm theme-success" href="{{ path('app_catalogue') }}">Browse the catalogue</a>
+                        </div>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0 borrow-history-table">
+                                <thead>
+                                <tr>
+                                    <th scope="col" class="small fg-2">Book</th>
+                                    <th scope="col" class="small fg-2">Borrowed</th>
+                                    <th scope="col" class="small fg-2">Due</th>
+                                    <th scope="col" class="small fg-2">Status</th>
+                                    <th scope="col" class="small fg-2">Outstanding fee</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for borrow in borrows %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="borrow-book-cover"><twig:User:BookCover image="{{ borrow.cover }}" /></div>
+                                                <div class="min-w-0">
+                                                    <p class="fw-semibold mb-1 text-break">
+                                                        {% if borrow.editionIsActive %}
+                                                            <a class="fg-body" href="{{ path('app_catalogue_detail', {id: borrow.editionId}) }}">{{ borrow.title }}</a>
+                                                        {% else %}
+                                                            {{ borrow.title }}
+                                                        {% endif %}
+                                                    </p>
+                                                    <span class="small fg-2">Copy #{{ borrow.bookId }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-nowrap">{{ borrow.borrowedAt|date('d M Y') }}</td>
+                                        <td class="text-nowrap">{{ borrow.dueAt|date('d M Y') }}</td>
+                                        <td>
+                                            <span class="badge-subtle rounded-pill {{ borrow.statusKey == 'overdue' ? 'theme-danger' : (borrow.statusKey == 'returned' ? 'theme-inverse' : 'theme-success') }}">
+                                                {{ borrow.statusLabel }}
+                                            </span>
+                                            {% if borrow.returnedAt %}<span class="d-block small fg-2 mt-1">Returned {{ borrow.returnedAt|date('d M Y') }}</span>{% endif %}
+                                        </td>
+                                        <td class="text-nowrap">RM {{ borrow.remainingLateFee|number_format(2, '.', ',') }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </section>
             </div>
-        </div>
 
-        {# Summary cards #}
-        <div class="row g-3 mb-4">
-
-            <div class="col-6 col-xl-3">
-                <div class="borrow-stat">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-label">Active Borrows</div>
-                        <div class="stat-icon">
-                            <i class="fa-solid fa-book text-primary"></i>
+            <aside class="col-12 lg:col-4">
+                <section class="borrow-member-card p-4" aria-labelledby="member-details-heading">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="avatar avatar-lg avatar-subtle theme-success rounded-3 fw-bold" aria-hidden="true">{{ user.username|first|upper }}</span>
+                        <div class="min-w-0">
+                            <p class="small fg-2 mb-1">{{ roleLabel }}</p>
+                            <h2 class="fs-xl text-break mb-0" id="member-details-heading">{{ user.username }}</h2>
                         </div>
                     </div>
-                    <div class="stat-value" id="stat-active">—</div>
-                    <div class="small text-muted mt-2" id="stat-limit">
-                        Loading borrowing limit...
-                    </div>
-                </div>
-            </div>
+                    <p class="small fg-2 text-break border-top pt-3 mb-3">{{ user.email }}</p>
+                    <a class="btn-outline btn-sm theme-success" href="{{ path('app_profile') }}">View account details <span aria-hidden="true">→</span></a>
+                </section>
 
-            <div class="col-6 col-xl-3">
-                <div class="borrow-stat">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-label">Due Soon</div>
-                        <div class="stat-icon">
-                            <i class="fa-solid fa-clock text-warning"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="stat-due-soon">—</div>
-                    <div class="small text-muted mt-2">Due within 3 days</div>
-                </div>
-            </div>
-
-            <div class="col-6 col-xl-3">
-                <div class="borrow-stat">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-label">Overdue</div>
-                        <div class="stat-icon">
-                            <i class="fa-solid fa-triangle-exclamation text-danger"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="stat-overdue">—</div>
-                    <div class="small text-muted mt-2">Books past their due date</div>
-                </div>
-            </div>
-
-            <div class="col-6 col-xl-3">
-                <div class="borrow-stat">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-label">Outstanding Fees</div>
-                        <div class="stat-icon">
-                            <i class="fa-solid fa-wallet text-danger"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="stat-fees">RM —</div>
-                    <div class="small text-muted mt-2">Unpaid late fees</div>
-                </div>
-            </div>
-
-        </div>
-
-        {# Borrowing history #}
-        <div class="borrow-panel">
-
-            <div class="borrow-panel-header">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                    <div>
-                        <h5 class="fw-bold mb-1">Borrowing History</h5>
-                        <p class="text-muted small mb-0">
-                            View your current and previous borrowing records.
-                        </p>
-                    </div>
-
-                    <input type="search"
-                           class="form-control form-control-sm borrow-search"
-                           id="borrow-search"
-                           placeholder="Search books...">
-                </div>
-
-                <div class="d-flex flex-wrap gap-2 mt-3" id="borrow-filters">
-                    <button type="button"
-                            class="borrow-filter active"
-                            data-filter="all">
-                        All
-                    </button>
-
-                    <button type="button"
-                            class="borrow-filter"
-                            data-filter="active">
-                        Active
-                    </button>
-
-                    <button type="button"
-                            class="borrow-filter"
-                            data-filter="due-soon">
-                        Due Soon
-                    </button>
-
-                    <button type="button"
-                            class="borrow-filter"
-                            data-filter="overdue">
-                        Overdue
-                    </button>
-
-                    <button type="button"
-                            class="borrow-filter"
-                            data-filter="returned">
-                        Returned
-                    </button>
-                </div>
-            </div>
-
-            {# Loading indicator #}
-            <div id="borrow-loading" class="text-center py-5">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-                <div class="text-muted small mt-3">
-                    Loading your borrowing history...
-                </div>
-            </div>
-
-            {# Table #}
-            <div class="table-responsive d-none" id="borrow-table-wrapper">
-                <table class="table table-hover mb-0 borrow-table">
-                    <thead>
-                    <tr>
-                        <th>Book</th>
-                        <th>Borrowed Date</th>
-                        <th>Due Date</th>
-                        <th>Status</th>
-                        <th>Late Fee</th>
-                    </tr>
-                    </thead>
-                    <tbody id="borrow-table-body">
-                    </tbody>
-                </table>
-            </div>
-
-            {# Empty state #}
-            <div id="borrow-empty" class="borrow-empty d-none">
-                <div class="borrow-empty-icon">
-                    <i class="fa-solid fa-book-open"></i>
-                </div>
-                <h6 class="fw-bold mb-2" id="borrow-empty-title">
-                    No borrowing records found
-                </h6>
-                <p class="text-muted small mb-3" id="borrow-empty-description">
-                    You have not borrowed any books yet.
-                </p>
-                <a href="{{ path('app_book_index') }}"
-                   class="btn btn-primary btn-sm">
-                    Browse Books
-                </a>
-            </div>
-
+                <section class="rounded-4 border border-subtle-success bg-subtle-success p-4 mt-3" aria-labelledby="borrow-notice-heading">
+                    <h2 class="fs-lg mb-2" id="borrow-notice-heading">Borrowing information</h2>
+                    <p class="small mb-0">Your borrowing period starts when the request is submitted. Collect books from the library counter. Return books there to avoid overdue status.</p>
+                </section>
+            </aside>
         </div>
     </div>
-{% endblock %}
-
-{% block javascripts %}
-    {{ parent() }}
-
-    <script>
-        (() => {
-            'use strict';
-
-            const API_URL = '/api/borrows/me';
-
-            const loadingEl = document.getElementById('borrow-loading');
-            const tableWrapperEl = document.getElementById('borrow-table-wrapper');
-            const tableBodyEl = document.getElementById('borrow-table-body');
-            const emptyEl = document.getElementById('borrow-empty');
-            const searchEl = document.getElementById('borrow-search');
-            const alertEl = document.getElementById('borrow-alert');
-            const alertMessageEl = document.getElementById('borrow-alert-message');
-
-            let allBorrows = [];
-            let currentFilter = 'all';
-            let searchTerm = '';
-
-            function showAlert(type, message) {
-                alertEl.className = `alert alert-${type}`;
-                alertMessageEl.textContent = message;
-                alertEl.classList.remove('d-none');
-            }
-
-            function hideAlert() {
-                alertEl.classList.add('d-none');
-            }
-
-            function escapeHtml(value) {
-                return String(value ?? '').replace(/[&<>"']/g, character => ({
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#039;'
-                })[character]);
-            }
-
-            function formatMoney(value) {
-                const amount = Number(value ?? 0);
-
-                return amount.toLocaleString('en-MY', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-            }
-
-            function getDate(value) {
-                if (!value) {
-                    return null;
-                }
-
-                const date = new Date(value);
-
-                return Number.isNaN(date.getTime()) ? null : date;
-            }
-
-            function formatDate(value) {
-                const date = getDate(value);
-
-                if (!date) {
-                    return '—';
-                }
-
-                return date.toLocaleDateString('en-MY', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric'
-                });
-            }
-
-            function getValue(object, keys, fallback = null) {
-                for (const key of keys) {
-                    if (object && object[key] !== undefined && object[key] !== null) {
-                        return object[key];
-                    }
-                }
-
-                return fallback;
-            }
-
-            function getBookTitle(borrow) {
-                const book = borrow.book ?? {};
-
-                return getValue(
-                    borrow,
-                    ['bookTitle', 'title', 'bookName'],
-                    getValue(book, ['title', 'name', 'bookTitle'], null)
-                ) ?? `Book #${getValue(borrow, ['bookId'], book.id ?? '—')}`;
-            }
-
-            function getBookId(borrow) {
-                return getValue(
-                    borrow,
-                    ['bookId'],
-                    borrow.book?.id ?? null
-                );
-            }
-
-            function getBorrowedDate(borrow) {
-                return getValue(
-                    borrow,
-                    ['borrowedAt', 'createdAt', 'borrowDate'],
-                    null
-                );
-            }
-
-            function getDueDate(borrow) {
-                return getValue(
-                    borrow,
-                    ['dueAt', 'dueDate'],
-                    null
-                );
-            }
-
-            function getReturnedDate(borrow) {
-                return getValue(
-                    borrow,
-                    ['returnedAt', 'returnDate'],
-                    null
-                );
-            }
-
-            function getRemainingFee(borrow) {
-                return Number(getValue(
-                    borrow,
-                    ['remainingLateFee', 'remainingFee', 'lateFeeRemaining'],
-                    0
-                ));
-            }
-
-            function getExpectedFee(borrow) {
-                return Number(getValue(
-                    borrow,
-                    ['expectedLateFee', 'expectedFee', 'lateFeeExpected'],
-                    0
-                ));
-            }
-
-            function getStatus(borrow) {
-                const rawStatus = String(
-                    getValue(borrow, ['status'], '')
-                ).toLowerCase();
-
-                if (rawStatus === 'returned' || getReturnedDate(borrow)) {
-                    return 'returned';
-                }
-
-                if (rawStatus === 'overdue') {
-                    return 'overdue';
-                }
-
-                if (rawStatus === 'extended') {
-                    return 'extended';
-                }
-
-                const dueDate = getDate(getDueDate(borrow));
-
-                if (dueDate && dueDate < new Date()) {
-                    return 'overdue';
-                }
-
-                return 'active';
-            }
-
-            function isDueSoon(borrow) {
-                if (getStatus(borrow) !== 'active' &&
-                    getStatus(borrow) !== 'extended') {
-                    return false;
-                }
-
-                const dueDate = getDate(getDueDate(borrow));
-
-                if (!dueDate) {
-                    return false;
-                }
-
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-
-                const due = new Date(dueDate);
-                due.setHours(0, 0, 0, 0);
-
-                const daysRemaining = Math.ceil(
-                    (due - today) / (1000 * 60 * 60 * 24)
-                );
-
-                return daysRemaining >= 0 && daysRemaining <= 3;
-            }
-
-            function getStatusBadge(borrow) {
-                const status = getStatus(borrow);
-
-                const badges = {
-                    active: '<span class="badge text-bg-primary">Active</span>',
-                    extended: '<span class="badge text-bg-info text-dark">Extended</span>',
-                    overdue: '<span class="badge text-bg-danger">Overdue</span>',
-                    returned: '<span class="badge text-bg-secondary">Returned</span>'
-                };
-
-                if (status === 'active' && isDueSoon(borrow)) {
-                    return '<span class="badge text-bg-warning">Due Soon</span>';
-                }
-
-                return badges[status] ?? badges.active;
-            }
-
-            function updateSummary(data) {
-                const activeCount = Number(
-                    data.activeBorrowCount ?? allBorrows.filter(borrow => {
-                        const status = getStatus(borrow);
-                        return status === 'active' || status === 'extended';
-                    }).length
-                );
-
-                const overdueCount = allBorrows.filter(
-                    borrow => getStatus(borrow) === 'overdue'
-                ).length;
-
-                const dueSoonCount = allBorrows.filter(isDueSoon).length;
-
-                const maxLimit = data.maxBorrowLimit ?? '—';
-
-                const unpaidFees = Number(
-                    data.totalUnpaidLateFee ??
-                    allBorrows.reduce(
-                        (total, borrow) => total + getRemainingFee(borrow),
-                        0
-                    )
-                );
-
-                document.getElementById('stat-active').textContent = activeCount;
-
-                document.getElementById('stat-limit').textContent =
-                    `Borrowing limit: ${activeCount} / ${maxLimit}`;
-
-                document.getElementById('stat-due-soon').textContent =
-                    dueSoonCount;
-
-                document.getElementById('stat-overdue').textContent =
-                    overdueCount;
-
-                document.getElementById('stat-fees').textContent =
-                    `RM ${formatMoney(unpaidFees)}`;
-            }
-
-            function matchesFilter(borrow) {
-                const status = getStatus(borrow);
-
-                switch (currentFilter) {
-                    case 'active':
-                        return status === 'active' || status === 'extended';
-
-                    case 'due-soon':
-                        return isDueSoon(borrow);
-
-                    case 'overdue':
-                        return status === 'overdue';
-
-                    case 'returned':
-                        return status === 'returned';
-
-                    default:
-                        return true;
-                }
-            }
-
-            function matchesSearch(borrow) {
-                if (!searchTerm) {
-                    return true;
-                }
-
-                const title = getBookTitle(borrow).toLowerCase();
-                const bookId = String(getBookId(borrow) ?? '').toLowerCase();
-
-                return title.includes(searchTerm) || bookId.includes(searchTerm);
-            }
-
-            function renderTable() {
-                const filteredBorrows = allBorrows.filter(
-                    borrow => matchesFilter(borrow) && matchesSearch(borrow)
-                );
-
-                tableBodyEl.innerHTML = '';
-
-                if (filteredBorrows.length === 0) {
-                    tableWrapperEl.classList.add('d-none');
-                    emptyEl.classList.remove('d-none');
-
-                    if (allBorrows.length === 0) {
-                        document.getElementById('borrow-empty-title').textContent =
-                            'No borrowing records yet';
-
-                        document.getElementById('borrow-empty-description').textContent =
-                            'Books you borrow will appear here.';
-                    } else {
-                        document.getElementById('borrow-empty-title').textContent =
-                            'No matching records';
-
-                        document.getElementById('borrow-empty-description').textContent =
-                            'Try changing your filter or search term.';
-                    }
-
-                    return;
-                }
-
-                emptyEl.classList.add('d-none');
-                tableWrapperEl.classList.remove('d-none');
-
-                filteredBorrows.forEach(borrow => {
-                    const title = getBookTitle(borrow);
-                    const bookId = getBookId(borrow);
-                    const status = getStatus(borrow);
-                    const remainingFee = getRemainingFee(borrow);
-                    const expectedFee = getExpectedFee(borrow);
-
-                    const dueDate = getDate(getDueDate(borrow));
-                    let dueDateClass = '';
-
-                    if (status === 'overdue') {
-                        dueDateClass = 'text-danger fw-semibold';
-                    } else if (isDueSoon(borrow)) {
-                        dueDateClass = 'text-warning fw-semibold';
-                    }
-
-                    let feeHtml = '<span class="text-muted">—</span>';
-
-                    if (remainingFee > 0 || expectedFee > 0) {
-                        feeHtml = `
-                            <div class="${remainingFee > 0 ? 'text-danger fw-semibold' : 'text-success'}">
-                                RM ${formatMoney(remainingFee)}
-                            </div>
-                            <div class="small text-muted">
-                                Expected: RM ${formatMoney(expectedFee)}
-                            </div>
-                        `;
-                    }
-
-                    const row = document.createElement('tr');
-
-                    row.innerHTML = `
-                        <td>
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="borrow-book-icon">
-                                    <i class="fa-solid fa-book"></i>
-                                </div>
-                                <div>
-                                    <div class="fw-semibold">
-                                        ${escapeHtml(title)}
-                                    </div>
-                                    <div class="small text-muted">
-                                        ${bookId !== null
-                        ? `Book #${escapeHtml(bookId)}`
-                        : 'Library book'}
-                                    </div>
-                                </div>
-                            </div>
-                        </td>
-
-                        <td class="text-nowrap">
-                            ${escapeHtml(formatDate(getBorrowedDate(borrow)))}
-                        </td>
-
-                        <td class="text-nowrap ${dueDateClass}">
-                            ${escapeHtml(formatDate(getDueDate(borrow)))}
-                            ${status === 'overdue' && dueDate
-                        ? '<div class="small">Past due</div>'
-                        : ''}
-                        </td>
-
-                        <td>
-                            ${getStatusBadge(borrow)}
-                        </td>
-
-                        <td class="text-nowrap">
-                            ${feeHtml}
-                        </td>
-                    `;
-
-                    tableBodyEl.appendChild(row);
-                });
-            }
-
-            async function loadBorrows() {
-                loadingEl.classList.remove('d-none');
-                tableWrapperEl.classList.add('d-none');
-                emptyEl.classList.add('d-none');
-                hideAlert();
-
-                try {
-                    const response = await fetch(API_URL, {
-                        method: 'GET',
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-
-                    const responseText = await response.text();
-
-                    let result = {};
-
-                    try {
-                        result = responseText ? JSON.parse(responseText) : {};
-                    } catch {
-                        throw new Error('The server returned an invalid response.');
-                    }
-
-                    if (!response.ok) {
-                        throw new Error(
-                            result.message || 'Unable to load borrowing history.'
-                        );
-                    }
-
-                    if (result.status && result.status !== 'S') {
-                        throw new Error(
-                            result.message || 'Unable to load borrowing history.'
-                        );
-                    }
-
-                    const data = result.data ?? result;
-
-                    allBorrows = Array.isArray(data.borrows)
-                        ? data.borrows
-                        : Array.isArray(data)
-                            ? data
-                            : [];
-
-                    updateSummary(data);
-                    renderTable();
-
-                } catch (error) {
-                    console.error('Borrow history error:', error);
-
-                    showAlert(
-                        'danger',
-                        error.message || 'Something went wrong while loading your borrows.'
-                    );
-
-                    allBorrows = [];
-                    updateSummary({});
-                    renderTable();
-
-                } finally {
-                    loadingEl.classList.add('d-none');
-                }
-            }
-
-            // Filter buttons
-            document.querySelectorAll('.borrow-filter').forEach(button => {
-                button.addEventListener('click', () => {
-                    document.querySelectorAll('.borrow-filter').forEach(item => {
-                        item.classList.remove('active');
-                    });
-
-                    button.classList.add('active');
-                    currentFilter = button.dataset.filter;
-
-                    renderTable();
-                });
-            });
-
-            // Search
-            searchEl.addEventListener('input', () => {
-                searchTerm = searchEl.value.trim().toLowerCase();
-                renderTable();
-            });
-
-            loadBorrows();
-        })();
-    </script>
 {% endblock %}
