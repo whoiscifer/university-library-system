@@ -45,3 +45,68 @@ services:
     depends_on:
       mailpit:
         condition: service_healthy
+  borrow-scheduler:
+    image: ${IMAGES_PREFIX:-}app-php-dev
+    restart: unless-stopped
+    working_dir: /app
+
+    entrypoint: [ "docker-php-entrypoint" ]
+
+    command:
+      - php
+      - -d
+      - memory_limit=1G
+      - bin/console
+      - messenger:consume
+      - scheduler_borrow_reminders
+      - --memory-limit=256M
+      - -vv
+
+    environment:
+      TZ: ${TZ}
+      APP_ENV: ${APP_ENV:-dev}
+      APP_NAME: ${APP_NAME:?APP_NAME is not specified}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is not specified}
+      DEFAULT_URI: "${DEFAULT_URI:-https}://${SERVER_NAME:-localhost}:443"
+
+      DATABASE_HOST: db
+      DATABASE_PORT: 3306
+      DATABASE_NAME: ${DATABASE_NAME}
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+
+      REDIS_URL: "redis://redis:6379"
+      MESSENGER_TRANSPORT_DSN: "redis://redis:6379/messages"
+
+      MAILER_DSN: "smtp://mailpit:1025"
+      MAILER_MAIN_EMAIL: ${MAILER_MAIN_EMAIL}
+      MAILER_ACCOUNT_EMAIL: ${MAILER_ACCOUNT_EMAIL}
+
+      MERCURE_TRUSTED_ISSUERS: "${DEFAULT_URI:-https}://localhost"
+      MERCURE_JWT_ISSUER: "${DEFAULT_URI:-https}://localhost"
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET}
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_URL: "http://php/.well-known/mercure"
+      MERCURE_PUBLIC_URL: "${DEFAULT_URI:-https}://${SERVER_NAME:-localhost}:443/.well-known/mercure"
+
+      LOCAL_UPLOAD_PATH: "/app/public/uploads"
+      REMOTE_UPLOAD_PATH: "/uploads"
+      API_KEY: ${API_KEY}
+      XDEBUG_MODE: "off"
+
+    volumes_from:
+      - php
+
+    depends_on:
+      php:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "NONE" ]
