@@ -47,8 +47,8 @@ final readonly class WorkTableType implements DataTableTypeInterface
             ->add('type', TextColumn::class, ['label' => 'Type', 'field' => 'type.label', 'globalSearchable' => false])
             ->add('language', TextColumn::class, ['label' => 'Language', 'field' => 'language.label', 'globalSearchable' => false])
             ->add('series', TextColumn::class, ['label' => 'Part of Series', 'field' => 'seriesAlias.name', 'globalSearchable' => false])
-            ->add('updatedAt', DateTimeColumn::class, ['label' => 'Last updated at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
-            ->add('createdAt', DateTimeColumn::class, ['label' => 'Initial entry at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
+            ->add('updatedAt', DateTimeColumn::class, ['label' => 'Updated', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
+            ->add('createdAt', DateTimeColumn::class, ['label' => 'Added', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Work::class,
                 'query' => [
@@ -56,6 +56,7 @@ final readonly class WorkTableType implements DataTableTypeInterface
                         $builder
                             ->select('work', 'type', 'language', 'aliasSet', 'primary', 'alias', 'series', 'seriesAliasSet', 'seriesPrimary', 'seriesAlias')
                             ->from(Work::class, 'work')
+                            ->andWhere('work.deletedAt IS NULL')
                             ->leftJoin('work.type', 'type')
                             ->leftJoin('work.language', 'language')
                             ->join('work.aliasSet', 'aliasSet')

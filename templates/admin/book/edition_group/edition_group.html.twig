@@ -1,0 +1,29 @@
+{% extends '@Admin/book/_catalogue_details.html.twig' %}
+{% set recordLabel = 'Edition group' %}
+{% set listLabel = 'Edition Groups' %}
+{% set listRoute = 'app_admin_edition_groups' %}
+{% set editLabel = 'Edit edition group' %}
+{% set editRoute = 'app_admin_edition_group_edit' %}
+{% set deleteRoute = 'app_admin_edition_group_delete' %}
+
+{% block record_details %}
+    <div class="col-12 sm:col-6"><dt>Group type</dt><dd class="mb-0">{{ record.type.label ?? '—' }}</dd></div>
+    <div class="col-12 sm:col-6"><dt>Author credits</dt><dd class="mb-0">{{ record.authorCreditSet.creditString ?: '—' }}</dd></div>
+{% endblock %}
+
+{% block record_relationships %}
+    {% import '@Admin/facility/_heading.html.twig' as heading %}
+    <section class="facility-admin-panel border rounded-4 bg-white mt-4" aria-labelledby="group-editions">
+        {{ heading.section('group-editions', 'Editions in this group', 'fa-book-bookmark', 'blue') }}
+        <ul class="list-unstyled mb-0 p-3 lg:p-4">
+            {% for edition in record.editions|filter(edition => not edition.isDeleted) %}
+                <li class="mb-2">
+                    <a class="facility-admin-id" href="{{ path('app_admin_edition', {id: edition.id}) }}">{{ edition.aliasSet.primaryAlias.name }}</a>
+                    {% if edition.disambiguation %}<span class="fg-2"> — {{ edition.disambiguation }}</span>{% endif %}
+                </li>
+            {% else %}
+                <li class="fg-2">No active editions in this group.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

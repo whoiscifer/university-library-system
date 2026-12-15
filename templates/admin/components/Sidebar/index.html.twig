@@ -17,10 +17,10 @@
                 <span class="avatar me-4">
                     <img class="avatar-img" src="" alt>
                 </span>
-                <strong>Username</strong>
+                <strong class="text-break">{{ app.user.username }}</strong>
             </div>
             <div class="menu">
-                <a class="menu-item" href="">Profile</a>
+                <a class="menu-item" href="{{ path('app_profile') }}">Profile</a>
                 <hr class="menu-divider">
                 <twig:LogoutLink class="menu-item w-100 text-start border-0 bg-transparent" />
             </div>

@@ -1,0 +1,29 @@
+<article class="d-flex flex-column text-center">
+    <a class="d-block fg-body text-decoration-none hover:underline"
+       href="{{ path('app_catalogue_detail', filters|merge({id: edition.id, page: page > 1 ? page : null})) }}">
+        <twig:User:BookCover image="{{ coverUrl }}" />
+        {% if isCatalogue %}
+            <h2 class="catalogue-book-title mt-2 mb-0" title="{{ edition.title }}">{{ edition.title }}</h2>
+        {% else %}
+            <h3 class="catalogue-book-title mt-2 mb-0" title="{{ edition.title }}">{{ edition.title }}</h3>
+        {% endif %}
+    </a>
+
+    {% if edition.authors %}
+        <p class="small fg-2 mb-0 mt-1 text-truncate" title="{{ edition.authors }}">{{ edition.authors }}</p>
+    {% endif %}
+
+    <p class="small fg-2 mb-0 mt-1">{{ edition.availableCopies }} {{ edition.availableCopies == 1 ? 'copy' : 'copies' }} in stock</p>
+
+    {% if edition.format or edition.pages %}
+        <p class="small fg-2 mb-0 mt-1">
+            {{ edition.format }}{{ edition.format and edition.pages ? ' · ' : '' }}{{ edition.pages ? edition.pages ~ ' pages' : '' }}
+        </p>
+    {% endif %}
+
+    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-auto pt-2">
+        <twig:User:CartButton editionId="{{ edition.id }}" title="{{ edition.title }}" />
+        <twig:User:WishlistStar editionId="{{ edition.id }}" title="{{ edition.title }}" saved="{{ isSaved }}"
+                                returnParameters="{{ filters|merge({page: page > 1 ? page : null, from: app.current_route}) }}" />
+    </div>
+</article>

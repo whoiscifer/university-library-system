@@ -22,7 +22,7 @@ final class EditionDataLoader extends Fixture
 
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS=0;');
         $connection->executeStatement(<<<'EOD'
-        insert into alias_set (id)
+        insert ignore into alias_set (id)
         values  (195),
                 (279),
                 (323),
@@ -777,7 +777,7 @@ final class EditionDataLoader extends Fixture
                 (212858),
                 (212892),
                 (212929);
-        insert into alias (id, name, language_id, set_id)
+        insert ignore into alias (id, name, language_id, set_id)
         values  (189, 'Bechtermünz Verlag', 145, 195),
                 (283, 'William Faulkner', 120, 10035),
                 (284, 'Victor Hugo', 134, 279),
@@ -2557,7 +2557,7 @@ final class EditionDataLoader extends Fixture
                 (251288, 'Als ich alt war: Tagebücher 1960-1963', 145, 86340),
                 (251289, 'Lord of a Thousand Suns', 120, 23493),
                 (251290, 'O último acto', 340, 78830);
-        insert into alias_set_primary (set_id, alias_id)
+        insert ignore into alias_set_primary (set_id, alias_id)
         values  (195, 189),
                 (10035, 283),
                 (279, 284),
@@ -3312,7 +3312,7 @@ final class EditionDataLoader extends Fixture
                 (74484, 251226),
                 (137421, 251256),
                 (73160, 251262);
-        insert into identifier_set (id)
+        insert ignore into identifier_set (id)
         values  (654),
                 (2800),
                 (2923),
@@ -3752,7 +3752,7 @@ final class EditionDataLoader extends Fixture
                 (93670),
                 (94145),
                 (94674);
-        insert into identifier (id, value, type_id, set_id)
+        insert ignore into identifier (id, value, type_id, set_id)
         values  (1, 'Q46248', 4, 64260),
                 (83, 'Q6882', 4, 7076),
                 (84, 'Q40640', 4, 7059),
@@ -4599,7 +4599,7 @@ final class EditionDataLoader extends Fixture
                 (151738, '226705485X', 9, 93670),
                 (152337, '978-0261103573', 11, 94145),
                 (152961, 'OL27575651M', 10, 94674);
-        insert into author (id, description, disambiguation, deleted_at, created_at, updated_at, type_id, gender, alias_set_id, identifier_set_id, image_set_id)
+        insert ignore into author (id, description, disambiguation, deleted_at, created_at, updated_at, type_id, gender, alias_set_id, identifier_set_id, image_set_id)
         values  (29555, 'Friedrich-Wilhelm Henning was a German historian of economics and social historian.', null, null, '2026-12-12 19:25:42', '2026-12-12 19:25:42', 1, 1, 32952, 9248, null),
                 (30380, 'Luxembourgian lawyer, writer, historian and collector of Asian art.', 'Luxembourgian writer and historian', null, '2026-12-12 19:25:42', '2026-12-12 19:25:42', 1, 1, 33517, null, null),
                 (30745, 'Melvyn Bragg, Baron Bragg, is an English broadcaster, author and parliamentarian.', null, null, '2026-12-12 19:25:42', '2026-12-12 19:25:42', 1, 1, 33800, 9536, null),
@@ -4789,7 +4789,7 @@ final class EditionDataLoader extends Fixture
         Mara and Dann', null, null, '2026-12-12 19:25:42', '2026-12-12 19:25:42', 1, 2, 106418, 46317, null),
                 (239975, 'English writer, poet, philologist, and academic.', null, null, '2026-12-12 19:25:42', '2026-12-12 19:25:42', 1, 1, 28557, 10830, null),
                 (240877, 'American author and editor, best known for writing science fiction.', null, null, '2026-12-12 19:25:42', '2026-12-12 19:25:42', 1, 1, 20902, 8928, null);
-        insert into author_credit_set (id, begin_phrase)
+        insert ignore into author_credit_set (id, begin_phrase)
         values  (65, ''),
                 (71, ''),
                 (78, ''),
@@ -4956,7 +4956,7 @@ final class EditionDataLoader extends Fixture
                 (7618, ''),
                 (8949, ''),
                 (10740, '');
-        insert into author_credit (position, name, join_phrase, set_id, author_id)
+        insert ignore into author_credit (position, name, join_phrase, set_id, author_id)
         values  (0, 'Terry Pratchett', '', 65, 223680),
                 (0, 'Gérard de Villiers', '', 71, 108345),
                 (0, 'Max Frisch', '', 78, 236681),
@@ -5123,7 +5123,7 @@ final class EditionDataLoader extends Fixture
                 (0, 'Michail Bulgakow', '', 7618, 233762),
                 (0, 'Felix Hübel', '', 8949, 136243),
                 (0, 'J. R. R. Tolkien', ' & ', 10740, 239975);
-        insert into edition_group (id, disambiguation, deleted_at, created_at, updated_at, alias_set_id, type_id, identifier_set_id, author_credit_set_id)
+        insert ignore into edition_group (id, disambiguation, deleted_at, created_at, updated_at, alias_set_id, type_id, identifier_set_id, author_credit_set_id)
         values  (9304, null, null, '2026-12-12 19:51:18', '2026-12-12 19:51:18', 14340, 1, null, 1063),
                 (9363, null, null, '2026-12-12 19:51:18', '2026-12-12 19:51:18', 72660, null, null, 1160),
                 (9431, null, null, '2026-12-12 19:51:18', '2026-12-12 19:51:18', 73107, null, null, 1616),
@@ -5275,7 +5275,7 @@ final class EditionDataLoader extends Fixture
                 (39700, null, null, '2026-12-12 19:51:18', '2026-12-12 19:51:18', 112186, 1, null, 312),
                 (44112, null, null, '2026-12-12 19:51:18', '2026-12-12 19:51:18', 75537, 1, null, 1804),
                 (44202, null, null, '2026-12-12 19:51:18', '2026-12-12 19:51:18', 76205, 1, null, 1857);
-        insert into publisher (id, disambiguation, deleted_at, created_at, updated_at, type_id, alias_set_id, identifier_set_id, image_set_id)
+        insert ignore into publisher (id, disambiguation, deleted_at, created_at, updated_at, type_id, alias_set_id, identifier_set_id, image_set_id)
         values  (982, null, null, '2026-12-12 19:05:58', '2026-12-12 19:05:58', 3, 10351, null, null),
                 (1328, null, null, '2026-12-12 19:05:58', '2026-12-12 19:05:58', 3, 11876, null, null),
                 (1727, null, null, '2026-12-12 19:05:58', '2026-12-12 19:05:58', 1, 19741, null, null),
@@ -5367,7 +5367,7 @@ final class EditionDataLoader extends Fixture
                 (32215, null, null, '2026-12-12 19:05:58', '2026-12-12 19:05:58', 1, 64457, null, null),
                 (32358, null, null, '2026-12-12 19:05:58', '2026-12-12 19:05:58', 1, 203515, null, null),
                 (32365, null, null, '2026-12-12 19:05:58', '2026-12-12 19:05:58', 1, 199617, null, null);
-        insert into work (id, disambiguation, deleted_at, created_at, updated_at, type_id, language_id, alias_set_id, identifier_set_id, part_of_series_id)
+        insert ignore into work (id, disambiguation, deleted_at, created_at, updated_at, type_id, language_id, alias_set_id, identifier_set_id, part_of_series_id)
         values  (99, null, null, '2026-12-12 19:00:02', '2026-12-12 19:00:02', 48, 120, 331, null, null),
                 (541, null, null, '2026-12-12 19:00:02', '2026-12-12 19:00:02', null, 120, 1071, null, null),
                 (1158, null, null, '2026-12-12 19:00:02', '2026-12-12 19:00:02', 5, 433, 2359, null, null),
@@ -5569,7 +5569,7 @@ final class EditionDataLoader extends Fixture
                 (92173, null, null, '2026-12-12 19:00:02', '2026-12-12 19:00:02', 5, 145, 89553, null, null),
                 (117473, null, null, '2026-12-12 19:00:02', '2026-12-12 19:00:02', 47, 145, 112192, null, null),
                 (142698, null, null, '2026-12-12 19:00:02', '2026-12-12 19:00:02', 36, 145, 137416, null, null);
-        insert into edition (id, disambiguation, release_date, weight, pages, deleted_at, created_at, updated_at, publisher_id, format_id, status_id, group_id, alias_set_id, identifier_set_id, author_credit_set_id, image_set_id, description, dimensions_width_mm, dimensions_height_mm, dimensions_depth_mm)
+        insert ignore into edition (id, disambiguation, release_date, weight, pages, deleted_at, created_at, updated_at, publisher_id, format_id, status_id, group_id, alias_set_id, identifier_set_id, author_credit_set_id, image_set_id, description, dimensions_width_mm, dimensions_height_mm, dimensions_depth_mm)
         values  (35080, null, null, null, 376, null, '2026-12-12 21:39:08', '2026-12-12 21:39:08', 9244, 2, 1, 38051, 71777, 27614, 65, null, '© 1963-2007 Terry and Lyn Pratchett
         © 2007', null, null, null),
                 (35129, null, null, null, 375, null, '2026-12-12 21:39:08', '2026-12-12 21:39:08', 24714, 1, 1, 35775, 29483, 10206, 110, null, 'Redaktion: Pieke Biermann
@@ -6110,7 +6110,7 @@ final class EditionDataLoader extends Fixture
         Satz: deutsch-türkischer fotosatz, Berlin
         Umschlagmotiv: © Olav Christopher Jenssen, "Ajar / Lack of Memory, 1992
         18. Auflage', null, null, null);
-        insert into edition_work (sort_order, edition_id, work_id)
+        insert ignore into edition_work (sort_order, edition_id, work_id)
         values  (0, 35080, 66032),
                 (0, 35129, 23129),
                 (0, 35204, 26466),

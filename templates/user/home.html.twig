@@ -81,32 +81,11 @@
                             {% endif %}
                         </div>
                     {% else %}
-                        {% set bookHeading = isCatalogue ? 'h2' : 'h3' %}
                         <div class="catalogue-grid">
                             {% for book in books %}
                                 {% set cover = covers[book.id] ?? null %}
-                                <article class="d-flex flex-column text-center">
-                                    <a class="d-block fg-body text-decoration-none hover:underline"
-                                       href="{{ path('app_catalogue_detail', filters|merge({id: book.id, page: page > 1 ? page : null})) }}">
-                                        <twig:User:BookCover image="{{ cover }}" />
-                                        <{{ bookHeading }} class="catalogue-book-title mt-2 mb-0" title="{{ book.title }}">{{ book.title }}</{{ bookHeading }}>
-                                    </a>
-                                    {% if book.authors %}
-                                        <p class="small fg-2 mb-0 mt-1 text-truncate" title="{{ book.authors }}">{{ book.authors }}</p>
-                                    {% endif %}
-                                    <p class="small fg-2 mb-0 mt-1">{{ book.availableCopies }} {{ book.availableCopies == 1 ? 'copy' : 'copies' }} in stock</p>
-                                    {% if book.format or book.pages %}
-                                        <p class="small fg-2 mb-0 mt-1">
-                                            {{ book.format }}{{ book.format and book.pages ? ' · ' : '' }}{{ book.pages ? book.pages ~ ' pages' : '' }}
-                                        </p>
-                                    {% endif %}
-                                    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-auto pt-2">
-                                        <twig:User:CartButton editionId="{{ book.id }}" title="{{ book.title }}" />
-                                        <twig:User:WishlistStar editionId="{{ book.id }}" title="{{ book.title }}"
-                                                                saved="{{ book.id in savedEditions }}"
-                                                                returnParameters="{{ filters|merge({page: page > 1 ? page : null, from: app.current_route}) }}" />
-                                    </div>
-                                </article>
+                                <twig:User:CatalogueCard edition="{{ book }}" coverUrl="{{ cover }}" filters="{{ filters }}"
+                                                       isSaved="{{ book.id in savedEditions }}" isCatalogue="" page="{{ page }}" />
                             {% endfor %}
                         </div>
                         {% if covers|filter(url => url starts with 'https://covers.openlibrary.org/') is not empty %}

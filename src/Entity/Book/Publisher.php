@@ -25,11 +25,11 @@ class Publisher
     public ?int $id;
 
     #[ORM\Column(nullable: true)]
-    public ?string $disambiguation;
+    public ?string $disambiguation = null;
 
     #[ORM\ManyToOne(targetEntity: PublisherType::class, inversedBy: 'publishers')]
     #[ORM\JoinColumn(name: 'type_id', referencedColumnName: 'id', nullable: true)]
-    public ?PublisherType $type;
+    public ?PublisherType $type = null;
 
     #[ORM\OneToOne(targetEntity: AliasSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'alias_set_id', referencedColumnName: 'id', nullable: false)]

@@ -39,7 +39,7 @@ class Book
 
     #[ORM\OneToOne(targetEntity: FileSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'image_set_id', referencedColumnName: 'id', nullable: true)]
-    public ?FileSet $imageSet;
+    public ?FileSet $imageSet = null;
 
     /** @var Collection<int, Borrow> */
     #[ORM\OneToMany(targetEntity: Borrow::class, mappedBy: 'book', fetch: 'EXTRA_LAZY')]
@@ -64,6 +64,13 @@ class Book
     public function getCurrentBorrow(): ?Borrow
     {
         return $this->borrows->findFirst(static fn ($_, Borrow $borrow): bool => $borrow->isActive());
+    }
+
+    public function addImage(File $image): void
+    {
+        $this->imageSet ??= new FileSet();
+        $image->set = $this->imageSet;
+        $this->imageSet->files->add($image);
     }
 
     public function isAvailable(): bool

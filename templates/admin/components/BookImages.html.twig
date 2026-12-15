@@ -1,0 +1,12 @@
+{% props images %}
+
+<div {{ attributes.defaults({class: 'book-copy-image-grid'}) }}>
+    {% for image in images %}
+        <figure class="m-0">
+            <a href="{{ image.url }}">
+                <img class="book-copy-thumbnail" src="{{ image.url }}" alt="{{ image.filename }}" loading="lazy">
+            </a>
+            <figcaption class="small text-break mt-1">{{ image.filename }}</figcaption>
+        </figure>
+    {% endfor %}
+</div>

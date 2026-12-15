@@ -9,6 +9,7 @@ use App\Application\User\Account\AccountEmail;
 use App\Application\User\Account\EditAccount\AccountDetailsDto;
 use App\Entity\User;
 use App\Security\Voter\UserManagementVoter;
+use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -33,6 +34,7 @@ final class UserController extends AbstractController
     public function index(
         Request $request,
         DataTableFactory $dataTableFactory,
+        EntityManagerInterface $em,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UserTableFilters $filters = new UserTableFilters(),
     ): Response {
         $table = $dataTableFactory->createFromType(UserTableType::class, ['filters' => $filters])
@@ -42,8 +44,18 @@ final class UserController extends AbstractController
             return $table->getResponse();
         }
 
+        $overview = $em->createQueryBuilder()
+            ->select('COUNT(user.id) AS total', 'COUNT(user.deletedAt) AS blocked')
+            ->from(User::class, 'user');
+        // Staff cannot see Admin accounts in the list, so leave them out of the totals too.
+        if (!$this->isGranted(UserManagementVoter::USER_ADMIN)) {
+            $adminRole = $overview->createNamedParameter(json_encode(User::ROLE_ADMIN, JSON_THROW_ON_ERROR));
+            $overview->where("JSON_CONTAINS(user.roles, $adminRole) = 0");
+        }
+
         return $this->render('admin/users.html.twig', [
             'datatable' => $table,
+            'overview' => $overview->getQuery()->getSingleResult(),
             'filters' => $filters,
             'roleChoices' => $this->roleChoices(),
         ]);
@@ -53,7 +65,7 @@ final class UserController extends AbstractController
     #[IsGranted(UserManagementVoter::USER_VIEW, subject: 'user', statusCode: Response::HTTP_NOT_FOUND)]
     public function view(User $user): Response
     {
-        return $this->render('admin/user.html.twig', ['user' => $user]);
+        return $this->render('admin/user.html.twig', ['user' => $user, 'roleNames' => UserTableType::roleNames($user)]);
     }
 
     #[Route('/{id<\d+>}/edit', name: 'app_admin_user_edit', methods: ['GET', 'POST'])]
@@ -67,7 +79,12 @@ final class UserController extends AbstractController
             ->add('email', EmailType::class, [
                 'mapped' => false,
                 'data' => $previousEmail,
-                'constraints' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 254)],
+                'constraints' => [
+                    new Assert\NotBlank(),
+                    // The mailer refuses some addresses the default check allows, such as "a..b@example.com".
+                    new Assert\Sequentially([new Assert\Email(), new Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT)]),
+                    new Assert\Length(max: 254),
+                ],
                 'help' => 'Changing the email marks it as unverified. The account holder can request a verification link after signing in.',
             ]);
         $form->handleRequest($request);

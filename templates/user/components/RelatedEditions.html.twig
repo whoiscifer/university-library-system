@@ -1,0 +1,16 @@
+{% set editions = this.editions %}
+
+{% if editions %}
+    <section aria-labelledby="similar-books">
+        <twig:User:PanelHeading id="similar-books">Similar editions</twig:User:PanelHeading>
+
+        <div class="catalogue-grid overflow-x">
+            {% for edition in editions %}
+                <twig:User:CatalogueCard edition="{{ edition }}" coverUrl="{{ edition.coverUrl }}"
+                                         filters="{{ filters }}"
+                                         isSaved="{{ edition.saved }}" isCatalogue="{{ false }}"
+                                         page="{{ filters.page ?? 1 }}"/>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

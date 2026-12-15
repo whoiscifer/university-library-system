@@ -45,7 +45,7 @@ final readonly class LibraryCardTableType implements DataTableTypeInterface
         );
 
         return sprintf(
-            '<form method="post" action="%s" class="d-inline position-relative z-2" onsubmit="return confirm(\'Renew this user’s card? The new expiry will be one year from the current expiry, or from today if it has expired.\')"><input type="hidden" name="_token" value="%s"><button class="btn btn-sm btn-solid theme-primary" type="submit">Renew</button></form>',
+            '<form method="post" action="%s" class="d-inline position-relative z-2" onsubmit="return confirm(\'If expired, this card will be extended for one year from today. Continue?\')"><input type="hidden" name="_token" value="%s"><button class="btn btn-sm btn-solid theme-primary" type="submit">Renew</button></form>',
             $action,
             $token,
         );
@@ -74,17 +74,21 @@ final readonly class LibraryCardTableType implements DataTableTypeInterface
                 'field' => 'libraryCard.cardHolderName',
             ])
             ->add('latestExpiry', DateTimeColumn::class, [
-                'label' => 'Card expired at',
+                'label' => 'Card expires on',
                 'propertyPath' => '[latestExpiry]',
                 'field' => null,
-                'format' => 'Y-m-d H:i:s',
+                'format' => 'd M Y',
+                'modelTimezone' => 'UTC',
+                'viewTimezone' => 'Asia/Kuala_Lumpur',
                 'globalSearchable' => false,
             ])
             ->add('createdAt', DateTimeColumn::class, [
-                'label' => 'Card created at',
+                'label' => 'Card created at (Kuala Lumpur)',
                 'propertyPath' => '[0].libraryCard.createdAt',
                 'field' => 'libraryCard.createdAt',
                 'format' => 'Y-m-d H:i:s',
+                'modelTimezone' => 'UTC',
+                'viewTimezone' => 'Asia/Kuala_Lumpur',
                 'globalSearchable' => false,
             ])
             ->add('renew', TextColumn::class, [

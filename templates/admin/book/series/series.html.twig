@@ -1,0 +1,21 @@
+{% extends '@Admin/book/_catalogue_details.html.twig' %}
+{% set recordLabel = 'Series' %}
+{% set listLabel = 'Series' %}
+{% set listRoute = 'app_admin_seriess' %}
+{% set editLabel = 'Edit series' %}
+{% set editRoute = 'app_admin_series_edit' %}
+{% set deleteRoute = 'app_admin_series_delete' %}
+
+{% block record_relationships %}
+    {% import '@Admin/facility/_heading.html.twig' as heading %}
+    <section class="facility-admin-panel border rounded-4 bg-white mt-4" aria-labelledby="series-works">
+        {{ heading.section('series-works', 'Works in this series', 'fa-file-pen', 'blue') }}
+        <ul class="list-unstyled mb-0 p-3 lg:p-4">
+            {% for work in record.works|filter(work => not work.isDeleted) %}
+                <li class="mb-2"><a class="facility-admin-id" href="{{ path('app_admin_work', {id: work.id}) }}">{{ work.aliasSet.primaryAlias.name }}</a></li>
+            {% else %}
+                <li class="fg-2">No works have been added to this series.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

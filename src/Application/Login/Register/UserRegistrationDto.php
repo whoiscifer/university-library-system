@@ -23,6 +23,7 @@ final class UserRegistrationDto extends AbstractType
 {
     #[FormField(TextType::class, [
         'attr' => ['autocomplete' => 'username'],
+        'empty_data' => '',
         'required' => true,
         'trim' => true,
     ])]
@@ -33,11 +34,13 @@ final class UserRegistrationDto extends AbstractType
     // https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html
     #[FormField(EmailType::class, [
         'attr' => ['autocomplete' => 'email'],
+        'empty_data' => '',
         'required' => true,
         'trim' => true,
     ])]
     #[Assert\NotBlank(message: 'Please enter an email')]
-    #[Assert\Email]
+    // The mailer refuses some addresses the default check allows, such as "a..b@example.com".
+    #[Assert\Sequentially([new Assert\Email(), new Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT)])]
     #[Assert\Length(max: 254)]
     public string $email = '';
 
@@ -47,7 +50,8 @@ final class UserRegistrationDto extends AbstractType
             'attr' => ['autocomplete' => 'new-password'],
         ],
         'first_options' => [
-            'label' => 'New password',
+            'label' => 'Password',
+            'help' => AuthAssert\Password::HINT,
         ],
         'second_options' => [
             'label' => 'Repeat Password',
@@ -58,5 +62,8 @@ final class UserRegistrationDto extends AbstractType
     ])]
     #[Assert\NotBlank(message: 'Please enter a password')]
     #[AuthAssert\Password]
-    public string $plainPassword = '';
+    public string $plainPassword = '' {
+        // An empty repeated field is submitted as null.
+        set(?string $value) => $value ?? '';
+    }
 }

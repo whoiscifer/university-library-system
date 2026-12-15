@@ -11,7 +11,17 @@
                             Books
                         </twig:block>
 
-                        <ul class="collapse nav nav-fill flex-column"
+                        <ul class="collapse nav nav-fill flex-column {{
+                            app.request.pathinfo in [
+                                path('app_admin_books'),
+                                path('app_admin_editions'),
+                                path('app_admin_edition_groups'),
+                                path('app_admin_works'),
+                                path('app_admin_seriess'),
+                                path('app_admin_authors'),
+                                path('app_admin_publishers')
+                            ] ? 'show' : ''
+                        }}"
                             id="book-nav-collapse"
                             style="--bs-nav-link-justify: start">
                             <li class="nav-item">
@@ -51,14 +61,6 @@
                                 </twig:NavLink>
                             </li>
                         </ul>
-
-                        <script>
-                            document.currentScript
-                                .parentNode
-                                .querySelector('.collapse:has(.active)')
-                                ?.classList
-                                .add('show');
-                        </script>
                     </twig:CollapseNavLinks>
                 </li>
 
@@ -97,7 +99,12 @@
                             Users
                         </twig:block>
 
-                        <ul class="collapse nav nav-fill flex-column"
+                        <ul class="collapse nav nav-fill flex-column {{
+                                app.request.pathinfo in [
+                                    path('app_admin_users'),
+                                    path('app_admin_librarycards')
+                                ] ? 'show' : ''
+                            }}"
                             id="users-nav-collapse"
                             style="--bs-nav-link-justify: start">
                             <li class="nav-item">
@@ -107,14 +114,6 @@
                                 </twig:NavLink>
                             </li>
                         </ul>
-
-                        <script>
-                            document.currentScript
-                                .parentNode
-                                .querySelector('.collapse:has(.active)')
-                                ?.classList
-                                .add('show');
-                        </script>
                     </twig:CollapseNavLinks>
                 </li>
 

@@ -37,11 +37,12 @@ final class AccountController extends AbstractController implements UserCheckerI
 
     #[Route('/profile', name: 'app_profile', methods: ['GET'])]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function profile(#[CurrentUser] User $user): Response
+    public function profile(#[CurrentUser] User $user, AccountEmail $accountEmail): Response
     {
         return $this->render('user/profile.html.twig', [
             'user' => $user,
             'emailForm' => $this->createForm(AccountEmailType::class),
+            'resendDelay' => $accountEmail->resendDelay($user),
         ]);
     }
 

@@ -53,6 +53,18 @@ final readonly class BookingCreationService
             return 'Enter a different email for each guest. Leave out your own email.';
         }
 
+        $requiredAttendees = $this->requiredAttendeeCount($facility);
+        if (count($attendeeEmails) !== $requiredAttendees) {
+            return sprintf('This facility requires %d guest email addresses.', $requiredAttendees);
+        }
+        $registered = $this->attendeeEmailLookup->allRegistered($attendeeEmails);
+        if ($registered === null) {
+            return 'Guest email verification is temporarily unavailable. Try again in a moment.';
+        }
+        if (!$registered) {
+            return 'Each guest email must belong to a registered user.';
+        }
+
         $result = $this->em->wrapInTransaction(function () use ($facility, $user, $startAt, $endAt, $attendeeEmails): Booking|string {
             // Serialize bookings by the same user across all facilities.
             $this->em->lock($user, LockMode::PESSIMISTIC_WRITE);
@@ -64,9 +76,6 @@ final readonly class BookingCreationService
             $requiredAttendees = $this->requiredAttendeeCount($facility);
             if (count($attendeeEmails) !== $requiredAttendees) {
                 return sprintf('This facility requires %d guest email addresses.', $requiredAttendees);
-            }
-            if (!$this->attendeeEmailLookup->allRegistered($attendeeEmails)) {
-                return 'Each guest email must belong to a registered user.';
             }
             if ($startAt <= new DateTimeImmutable()) {
                 return 'Select a start time in the future.';
@@ -110,8 +119,7 @@ final readonly class BookingCreationService
         });
 
         if ($result instanceof Booking) {
-            assert($result->id !== null);
-            $this->eventHub->publish(new BookingCreatedEvent($result->id));
+            $this->eventHub->publish(new BookingCreatedEvent($result));
         }
 
         return $result;

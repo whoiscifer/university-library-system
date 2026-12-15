@@ -1,6 +1,14 @@
 monolog:
     channels: # To see all channels, run bin/console debug:autowiring logger
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - booking_audit
+    handlers:
+        booking_audit:
+            type: stream
+            path: '%kernel.logs_dir%/facility-booking-audit.log'
+            level: info
+            channels: [booking_audit]
+            formatter: monolog.formatter.json
 
 when@dev:
     monolog:

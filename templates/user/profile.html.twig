@@ -1,9 +1,10 @@
-{% extends '@User/layout.html.twig' %}
+{% extends is_granted('ADMIN_AREA_ACCESS') ? '@Admin/layout.html.twig' : '@User/layout.html.twig' %}
 
 {% block title %}My Profile · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="container py-4 lg:py-5">
+    {% set showLibraryCard = user.libraryCard or not is_granted('ADMIN_AREA_ACCESS') %}
+    <div class="library-ui container py-4 lg:py-5">
         <div class="row justify-content-center">
             <div class="col-12 xl:col-10">
                 <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom border-subtle-success">
@@ -39,14 +40,16 @@
                                     </span>
                                 </div>
                                 {% if not user.emailVerified %}
-                                    <form class="mt-3" method="post" action="{{ path('app_resend_verification') }}">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('resend_verification') }}">
-                                        <button class="btn-outline btn-sm theme-success" type="submit">Send verification link</button>
-                                    </form>
+                                    <twig:ResendButton class="mt-3" action="{{ path('app_resend_verification') }}" csrfTokenId="resend_verification"
+                                                       label="Send verification link" delay="{{ resendDelay }}" />
                                 {% endif %}
                             </div>
                         </section>
 
+                    {% if not showLibraryCard %}
+                    </div>
+                    <div class="col-12 lg:col-5">
+                    {% endif %}
                         <section class="rounded-4 border bg-1 p-4" aria-labelledby="change-email-heading">
                             <h2 class="fs-2xl mb-3" id="change-email-heading">Change email address</h2>
                             {{ form_start(emailForm, {action: path('app_change_email')}) }}
@@ -60,10 +63,15 @@
                         </section>
                     </div>
 
+                    {% if showLibraryCard %}
                     <section class="col-12 lg:col-5" aria-labelledby="library-card-heading">
                         <h2 class="fs-2xl mb-3" id="library-card-heading">Library card</h2>
                         <twig:User:Profile:LibraryCard user="{{ user }}" />
+                        {% if is_granted('BORROWING_HISTORY_VIEW', user) %}
+                            <twig:User:Profile:BorrowingHistory class="mt-3" user="{{ user }}" />
+                        {% endif %}
                     </section>
+                    {% endif %}
                 </div>
             </div>
         </div>

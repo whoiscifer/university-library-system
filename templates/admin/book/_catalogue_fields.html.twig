@@ -1,0 +1,64 @@
+{% macro field(name, label, type = 'text', required = false) %}
+    <label for="book-{{ name }}" class="form-label">{{ label }}{% if required %} <span class="small fg-2">(required)</span>{% endif %}</label>
+    <input id="book-{{ name }}" name="{{ name }}" type="{{ type }}" class="form-control"
+           {% if type == 'text' %}maxlength="255"{% endif %} {% if required %}required{% endif %}>
+{% endmacro %}
+
+{% macro choices(name, label, options, required = false) %}
+    <label for="book-{{ name }}" class="form-label">{{ label }}{% if required %} <span class="small fg-2">(required)</span>{% endif %}</label>
+    <div class="position-relative">
+        <select id="book-{{ name }}" name="{{ name }}" class="form-control" data-book-picker
+                data-placeholder="Select {{ label|lower }}" {% if required %}required{% endif %}>
+            <option value="">Select {{ label|lower }}</option>
+            {% for option in options %}<option value="{{ option.id }}">{{ option.label }}</option>{% endfor %}
+        </select>
+    </div>
+    {% if options is empty %}<div class="form-text">No {{ label|lower }} options have been added to the catalogue.</div>{% endif %}
+{% endmacro %}
+
+{% macro lookup(name, label, entity, createLabel = null) %}
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+        <label for="book-{{ name }}" class="form-label mb-0">{{ label }}</label>
+        {% if createLabel %}
+            <button type="button" class="btn btn-link p-0 small facility-admin-id" aria-haspopup="dialog"
+                    data-create-entry="{{ createLabel }}" data-entry-entity="{{ entity }}">
+                <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Create {{ createLabel }}
+            </button>
+        {% endif %}
+    </div>
+    <div class="position-relative">
+        <select id="book-{{ name }}" name="{{ name == 'work' ? 'works' : name }}" class="form-control" data-book-picker
+                data-placeholder="Select {{ label|lower }}" data-book-lookup="{{ path('app_admin_' ~ entity ~ '_select2_choices') }}">
+            <option value=""></option>
+        </select>
+    </div>
+{% endmacro %}
+
+{% macro number(name, label, unit, step = 1) %}
+    <label for="book-{{ name }}" class="form-label">{{ label }}</label>
+    <div class="input-group">
+        <input id="book-{{ name }}" name="{{ name }}" type="number" min="{{ step }}" step="{{ step }}" class="form-control">
+        <span class="input-group-text">{{ unit }}</span>
+    </div>
+{% endmacro %}
+
+{% macro entryDialog(entryForms) %}
+    {% import '@Admin/book/_catalogue_edit_fields.html.twig' as editFields %}
+    <dialog data-entry-dialog class="border rounded-4 p-0" aria-labelledby="entry-title">
+        <div data-entry-content></div>
+    </dialog>
+    {% for entity, entryForm in entryForms %}
+        <template data-entry-form="{{ entity }}">
+            {{ form_start(entryForm, {action: path('app_admin_' ~ entity ~ '_create'), attr: {class: 'book-picker-form p-4', 'data-turbo': 'false'}}) }}
+                <h2 class="h5 fw-semibold mb-2" id="entry-title">Create catalogue entry</h2>
+                <p class="small fg-2">This entry is saved separately and will stay in the catalogue even if you cancel the edition form.</p>
+                {{ editFields.render(entryForm) }}
+                <p class="small text-danger" role="alert" data-entry-error hidden></p>
+                <div class="d-flex justify-content-end flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline theme-inverse" data-close-entry>Cancel</button>
+                    <button type="submit" class="btn btn-solid theme-success">Create and select</button>
+                </div>
+            {{ form_end(entryForm) }}
+        </template>
+    {% endfor %}
+{% endmacro %}

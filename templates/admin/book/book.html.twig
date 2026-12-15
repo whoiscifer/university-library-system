@@ -1,0 +1,58 @@
+{% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
+
+{% block title %}Book #{{ book.id }} · ULibrary{% endblock %}
+
+{% block content %}
+    <div class="admin-facilities">
+        <a href="{{ path('app_admin_books') }}" class="facility-admin-id d-inline-block small mb-3">← Back to books</a>
+
+        {% for message in app.flashes('book_success') %}
+            <p class="alert theme-success" role="status">{{ message }}</p>
+        {% endfor %}
+
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div class="facility-admin-intro">
+                <h1 class="facility-admin-title mb-2 text-break">{{ book.edition.aliasSet.primaryAlias.name }}</h1>
+                <p class="mb-0">Library copy #{{ book.id }}</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ path('app_admin_book_edit', {id: book.id}) }}" class="btn btn-solid theme-success">Edit copy</a>
+                {% if not onLoan %}
+                    <a href="{{ path('app_admin_book_delete', {id: book.id}) }}" class="btn btn-outline theme-danger">Remove copy</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <section class="facility-admin-panel bg-white border rounded-4" aria-labelledby="book-copy-details">
+            {{ heading.section('book-copy-details', 'Copy details', 'fa-book', 'green') }}
+            <dl class="row g-3 mx-0 mb-0 p-3 lg:p-4">
+                <div class="col-12 sm:col-6 lg:col-3">
+                    <dt>Edition ID</dt><dd class="mb-0"><a class="facility-admin-id" href="{{ path('app_admin_edition', {id: book.edition.id}) }}">#{{ book.edition.id }}</a></dd>
+                </div>
+                <div class="col-12 sm:col-6 lg:col-3">
+                    <dt>Condition</dt><dd class="mb-0">{{ book.condition.label }}</dd>
+                </div>
+                <div class="col-12 sm:col-6 lg:col-3">
+                    <dt>Shelf location</dt><dd class="mb-0 text-break">{{ book.shelfLocation ?: '—' }}</dd>
+                </div>
+                <div class="col-12 sm:col-6 lg:col-3">
+                    <dt>Loan status</dt><dd class="mb-0">{{ onLoan ? 'On loan' : 'Available' }}</dd>
+                </div>
+                <div class="col-12">
+                    <dt>Copy notes</dt><dd class="mb-0 text-break">{{ book.comment ?: '—' }}</dd>
+                </div>
+            </dl>
+        </section>
+        <section class="facility-admin-panel bg-white border rounded-4 mt-4" aria-labelledby="book-copy-images">
+            {{ heading.section('book-copy-images', 'Copy images', 'fa-images', 'blue') }}
+            <div class="p-3 lg:p-4">
+                {% if images is empty %}
+                    <p class="mb-0 fg-2">No images have been uploaded for this copy.</p>
+                {% else %}
+                    <twig:Admin:BookImages :images="images" />
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

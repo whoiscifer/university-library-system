@@ -1,0 +1,105 @@
+{% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
+{% set title = edition.aliasSet.primaryAlias.name %}
+
+{% block title %}{{ title }} · Editions · ULibrary{% endblock %}
+
+{% block content %}
+    <div class="admin-facilities text-break">
+        <a href="{{ path('app_admin_editions') }}" class="facility-admin-id d-inline-block small mb-3">← Back to editions</a>
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+            <div class="facility-admin-intro">
+                <p class="small fw-semibold mb-2">Edition #{{ edition.id }}</p>
+                <h1 class="facility-admin-title mb-2">{{ title }}</h1>
+                {% if edition.disambiguation %}<p class="mb-1">{{ edition.disambiguation }}</p>{% endif %}
+                <p class="mb-0">{{ edition.authorCreditSet.creditString ?: 'No author listed' }}</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-outline theme-inverse" href="{{ path('app_admin_edition_edit', {id: edition.id}) }}">Edit edition</a>
+                <a class="btn btn-solid theme-success" href="{{ path('app_admin_book_new', {edition: edition.id}) }}">
+                    <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add copy
+                </a>
+            </div>
+        </header>
+        <div class="row g-4 align-items-start">
+            <div class="col-12 lg:col-8">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="edition-details">
+                    {{ heading.section('edition-details', 'Publication details', 'fa-book-open', 'green') }}
+                    {% set size = edition.dimensions %}
+                    {% set measurements = {
+                        Width: size.widthMm ?? null, Height: size.heightMm ?? null, Depth: size.depthMm ?? null
+                    } %}
+                    {% set details = {
+                        'Release date': edition.releaseDate ? edition.releaseDate|date('d M Y') : null,
+                        'Edition language': edition.language.label ?? null,
+                        'Format': edition.format.label ?? null,
+                        'Publication status': edition.status.label ?? null,
+                        'Pages': edition.pages,
+                        'Weight': edition.weight ? edition.weight ~ ' g' : null,
+                        'Dimensions': measurements|filter(v => v is not null)|map((v, k) => k ~ ' ' ~ v ~ ' mm')|join(', ')
+                    } %}
+                    <dl class="row g-3 mx-0 mb-0 p-3 lg:p-4">
+                        {% set group = edition.group %}
+                        <div class="col-12 sm:col-6 xl:col-4">
+                            <dt class="small fg-2">Edition group</dt>
+                            <dd class="mb-0">
+                                {% if group.isDeleted %}
+                                    {{ group.aliasSet.primaryAlias.name }}
+                                {% else %}
+                                    <a class="facility-admin-id" href="{{ path('app_admin_edition_group', {id: group.id}) }}">{{ group.aliasSet.primaryAlias.name }}</a>
+                                {% endif %}
+                            </dd>
+                        </div>
+                        {% set publisher = edition.publisher %}
+                        <div class="col-12 sm:col-6 xl:col-4">
+                            <dt class="small fg-2">Publisher</dt>
+                            <dd class="mb-0">
+                                {% if not publisher %}
+                                    —
+                                {% elseif publisher.isDeleted %}
+                                    {{ publisher.aliasSet.primaryAlias.name }}
+                                {% else %}
+                                    <a class="facility-admin-id" href="{{ path('app_admin_publisher', {id: publisher.id}) }}">{{ publisher.aliasSet.primaryAlias.name }}</a>
+                                {% endif %}
+                            </dd>
+                        </div>
+                        {% for label, value in details %}
+                            <div class="col-12 sm:col-6 xl:col-4"><dt class="small fg-2">{{ label }}</dt><dd class="mb-0">{{ value ?: '—' }}</dd></div>
+                        {% endfor %}
+                        {% for identifier in edition.identifierSet.identifiers ?? [] %}
+                            <div class="col-12 sm:col-6"><dt class="small fg-2">{{ identifier.type.label }}</dt><dd class="mb-0">{{ identifier.value }}</dd></div>
+                        {% endfor %}
+                        {% for alias in edition.aliasSet.aliases|filter(a => a.id != edition.aliasSet.primaryAlias.id) %}
+                            <div class="col-12"><dt class="small fg-2">Alternative title</dt><dd class="mb-0">{{ alias.name }}{% if alias.language %} · {{ alias.language.label }}{% endif %}</dd></div>
+                        {% endfor %}
+                        {% for credit in edition.authors %}
+                            <div class="col-12 sm:col-6"><dt class="small fg-2">{{ credit.type.label }}</dt><dd class="mb-0">{{ credit.name }}</dd></div>
+                        {% endfor %}
+                        {% for item in edition.works %}
+                            <div class="col-12"><dt class="small fg-2">Included work</dt><dd class="mb-0">{{ item.work.aliasSet.primaryAlias.name }}</dd></div>
+                        {% endfor %}
+                        {% if edition.description %}
+                            <div class="col-12 border-top pt-3"><dt>Description</dt><dd class="mb-0">{{ edition.description|nl2br }}</dd></div>
+                        {% endif %}
+                    </dl>
+                    <footer class="border-top p-3 small fg-2">Added {{ edition.createdAt|date('d M Y, H:i') }} · Updated {{ edition.updatedAt|date('d M Y, H:i') }}</footer>
+                </section>
+            </div>
+            <aside class="col-12 lg:col-4">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="edition-copies">
+                    {{ heading.section('edition-copies', 'Library copies', 'fa-book', 'blue') }}
+                    <div class="p-3">
+                        <div class="edition-cover mx-auto mb-3"><twig:User:BookCover image="{{ cover }}" /></div>
+                        {% for copy in edition.books|filter(b => not b.isDeleted) %}
+                            <a href="{{ path('app_admin_book', {id: copy.id}) }}" class="d-flex justify-content-between gap-2 border-top py-2 facility-admin-id">
+                                <span>Copy #{{ copy.id }}</span><span>{{ copy.shelfLocation ?: 'No shelf assigned' }}</span>
+                            </a>
+                        {% else %}
+                            <p class="small text-center fg-2 mb-0">No library copies yet.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </div>
+{% endblock %}

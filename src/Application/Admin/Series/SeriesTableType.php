@@ -42,16 +42,18 @@ final readonly class SeriesTableType implements DataTableTypeInterface
             ->add('id', TextColumn::class, ['propertyPath' => '[0].id', 'label' => 'ID', 'render' => [$this, 'GenerateLink']])
             ->add('name', TextColumn::class, ['propertyPath' => '[0].aliasSet.primary.alias.name', 'label' => 'Publisher', 'field' => 'alias.name'])
             ->add('works', NumberColumn::class, ['propertyPath' => '[worksWritten]', 'label' => 'Works', 'field' => null, 'globalSearchable' => false])
-            ->add('updatedAt', DateTimeColumn::class, ['propertyPath' => '[0].updatedAt', 'label' => 'Last updated at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
-            ->add('createdAt', DateTimeColumn::class, ['propertyPath' => '[0].createdAt', 'label' => 'Initial entry at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
+            ->add('updatedAt', DateTimeColumn::class, ['label' => 'Updated', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
+            ->add('createdAt', DateTimeColumn::class, ['label' => 'Added', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
             ->createAdapter(GroupedByORMAdapter::class, [
                 'entity' => Series::class,
                 'query' => [
                     function (QueryBuilder $builder) {
                         $builder
-                            ->select('series', 'aliasSet', 'primary', 'alias', 'count(works.id) AS worksWritten')
+                            ->select('series', 'aliasSet', 'primary', 'alias',
+                                '(select count(work) from App\\Entity\\Book\\Work work where identity(work.partOfSeries) = series) as worksWritten'
+                            )
                             ->from(Series::class, 'series')
-                            ->join('series.works', 'works')
+                            ->andWhere('series.deletedAt IS NULL')
                             ->join('series.aliasSet', 'aliasSet')
                             ->join('aliasSet.primary', 'primary')
                             ->join('primary.alias', 'alias')

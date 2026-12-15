@@ -1,97 +1,113 @@
-{% extends '@User/layout.html.twig' %}
+{% extends is_granted('ADMIN_AREA_ACCESS') ? '@Admin/layout.html.twig' : '@User/layout.html.twig' %}
 
 {% block title %}Account settings · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="account-page container mx-auto px-3 py-4">
-        <a class="d-inline-block mb-3" href="{{ path('app_profile') }}">Back to profile</a>
-        <h1 class="h2 mb-3">Account settings</h1>
+    {% set twoFactorEnabled = app.user.emailAuthEnabled %}
+    {% set reopenTwoFactorDialog = twoFactorEnabled and emailTwoFactorForm.vars.submitted and not emailTwoFactorForm.vars.valid %}
+    <div class="library-ui account-page container py-4 lg:py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 xl:col-10">
+                <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom border-subtle-success">
+                    <h1 class="fs-4xl mb-0">Account settings</h1>
+                    <a class="btn-outline theme-success" href="{{ path('app_profile') }}">Back to profile</a>
+                </header>
 
-        <section class="card mb-3" aria-labelledby="username-heading">
-            <div class="card-body">
-                <h2 class="h5 mb-3" id="username-heading">Username</h2>
-                {% for message in app.flashes('account_username') %}
-                    <p class="alert alert-success" role="status">{{ message }}</p>
-                {% endfor %}
+                <div class="row g-4 align-items-start">
+                    <div class="col-12 lg:col-7">
+                        <section class="rounded-4 border bg-1 p-4 mb-4" aria-labelledby="username-heading">
+                            <h2 class="fs-2xl mb-3" id="username-heading">Username</h2>
+                            {% for message in app.flashes('account_username') %}
+                                <div class="alert theme-success mb-3" role="status">{{ message }}</div>
+                            {% endfor %}
 
-                {{ form_start(form) }}
-                {{ form_errors(form) }}
-                {{ form_row(form.username) }}
-                <button type="submit" class="btn btn-primary">Save username</button>
-                {{ form_end(form) }}
-            </div>
-        </section>
+                            {{ form_start(form) }}
+                                {% if form.vars.errors|length %}
+                                    <div class="alert theme-danger mb-3" role="alert">{{ form_errors(form) }}</div>
+                                {% endif %}
+                                {{ form_row(form.username) }}
+                                <button type="submit" class="btn-solid theme-success mt-1">Save username</button>
+                            {{ form_end(form) }}
+                        </section>
 
-        <section class="card" aria-labelledby="password-heading">
-            <div class="card-body">
-                <h2 class="h5 mb-3" id="password-heading">Password</h2>
-                {% for message in app.flashes('account_password') %}
-                    <p class="alert alert-success" role="status">{{ message }}</p>
-                {% endfor %}
+                        <section class="rounded-4 border bg-1 p-4" aria-labelledby="password-heading">
+                            <h2 class="fs-2xl mb-3" id="password-heading">Password</h2>
+                            {% for message in app.flashes('account_password') %}
+                                <div class="alert theme-success mb-3" role="status">{{ message }}</div>
+                            {% endfor %}
 
-                {{ form_start(passwordForm) }}
-                {{ form_errors(passwordForm) }}
-                {{ form_row(passwordForm.currentPassword) }}
-                {{ form_errors(passwordForm.plainPassword) }}
-                {{ form_row(passwordForm.plainPassword.first) }}
-                {{ form_row(passwordForm.plainPassword.second, {label: 'Confirm new password'}) }}
-                <button type="submit" class="btn btn-primary">Change password</button>
-                {{ form_end(passwordForm) }}
-            </div>
-        </section>
-        {% set twoFactorEnabled = app.user.emailAuthEnabled %}
-        {% set reopenTwoFactorDialog = twoFactorEnabled and emailTwoFactorForm.vars.submitted and not emailTwoFactorForm.vars.valid %}
-        <section class="card mt-3" aria-labelledby="email-two-factor-heading">
-            {{ form_start(emailTwoFactorForm) }}
-            <div hidden>{{ form_widget(emailTwoFactorForm.enabled, {checked: not twoFactorEnabled}) }}</div>
-            <div class="card-body">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                    <h2 class="h5 mb-0" id="email-two-factor-heading">Two-factor authentication</h2>
-                    <span class="badge border text-body" id="email-two-factor-status">{{ twoFactorEnabled ? 'Enabled' : 'Disabled' }}</span>
+                            {{ form_start(passwordForm) }}
+                                {% if passwordForm.vars.errors|length %}
+                                    <div class="alert theme-danger mb-3" role="alert">{{ form_errors(passwordForm) }}</div>
+                                {% endif %}
+                                {{ form_row(passwordForm.currentPassword) }}
+                                {{ form_errors(passwordForm.plainPassword) }}
+                                {{ form_row(passwordForm.plainPassword.first) }}
+                                {{ form_row(passwordForm.plainPassword.second, {label: 'Confirm new password'}) }}
+                                <button type="submit" class="btn-solid theme-success mt-1">Change password</button>
+                            {{ form_end(passwordForm) }}
+                        </section>
+                    </div>
+
+                    <div class="col-12 lg:col-5">
+                        <section class="rounded-4 border bg-1 p-4" aria-labelledby="email-two-factor-heading">
+                            {{ form_start(emailTwoFactorForm) }}
+                                <div hidden>{{ form_widget(emailTwoFactorForm.enabled, {checked: not twoFactorEnabled}) }}</div>
+                                <h2 class="fs-2xl mb-2" id="email-two-factor-heading">Two-factor authentication</h2>
+                                <p class="mb-3">
+                                    <span class="{{ twoFactorEnabled ? 'badge-subtle theme-success' : 'badge border bg-body text-body' }} rounded-pill" id="email-two-factor-status">{{ twoFactorEnabled ? 'Enabled' : 'Disabled' }}</span>
+                                </p>
+                                <p class="fg-2">When enabled, you’ll enter a one-time code sent to your email after signing in with your password.</p>
+                                {% if twoFactorEnabled %}
+                                    <button type="button" class="btn-outline theme-danger" id="email-two-factor-action"
+                                            data-bs-toggle="dialog" data-bs-target="#email-two-factor-dialog"
+                                            aria-haspopup="dialog" aria-controls="email-two-factor-dialog">Disable</button>
+                                {% else %}
+                                    {% if emailTwoFactorForm.vars.errors|length %}
+                                        <div class="alert theme-danger mb-3" role="alert">{{ form_errors(emailTwoFactorForm) }}</div>
+                                    {% endif %}
+                                    {% if app.user.emailVerified %}
+                                        <p class="small fg-2">Enabling two-factor authentication will sign you out so you can sign in with a code.</p>
+                                    {% else %}
+                                        <p class="small">
+                                            Verify your email before enabling two-factor authentication.
+                                            <a class="fg-emphasis-success" href="{{ path('app_profile') }}">Go to your profile</a>
+                                        </p>
+                                    {% endif %}
+                                    <button type="submit" class="btn-solid theme-success" id="email-two-factor-action"
+                                            {{ not app.user.emailVerified ? 'disabled' }}>Enable</button>
+                                    {% do emailTwoFactorForm.currentPassword.setRendered() %}
+                                {% endif %}
+
+                                {% if twoFactorEnabled %}
+                                    <dialog class="dialog" id="email-two-factor-dialog" aria-labelledby="email-two-factor-dialog-title"
+                                            {% if reopenTwoFactorDialog %}data-reopen{% endif %}>
+                                        <div class="dialog-header">
+                                            <h3 class="dialog-title" id="email-two-factor-dialog-title">Disable two-factor authentication</h3>
+                                        </div>
+                                        <div class="dialog-body">
+                                            <p>Confirm your current password. You’ll be signed out and need to sign in again.</p>
+                                            {{ form_errors(emailTwoFactorForm) }}
+                                            {{ form_row(emailTwoFactorForm.currentPassword, {required: true}) }}
+                                        </div>
+                                        <div class="dialog-footer">
+                                            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+                                            <button type="submit" class="btn-solid theme-danger">Confirm disable</button>
+                                        </div>
+                                    </dialog>
+                                {% endif %}
+                            {{ form_end(emailTwoFactorForm) }}
+                            {% if reopenTwoFactorDialog %}
+                                <script type="module">
+                                    import { Dialog } from 'bootstrap';
+
+                                    Dialog.getOrCreateInstance(document.getElementById('email-two-factor-dialog')).show();
+                                </script>
+                            {% endif %}
+                        </section>
+                    </div>
                 </div>
-                <p>When enabled, you’ll enter a one-time code sent to your email after signing in with your password.</p>
-                {% if not app.user.emailVerified %}
-                    <p>Verify your email before enabling two-factor authentication.</p>
-                {% endif %}
-                {% if twoFactorEnabled %}
-                    <button type="button" class="btn btn-outline-secondary" id="email-two-factor-action"
-                            data-bs-toggle="dialog" data-bs-target="#email-two-factor-dialog"
-                            aria-haspopup="dialog" aria-controls="email-two-factor-dialog">Disable</button>
-                {% else %}
-                    {{ form_errors(emailTwoFactorForm) }}
-                    {% if app.user.emailVerified %}
-                        <p>Enabling two-factor authentication will sign you out so you can sign in with a code.</p>
-                    {% endif %}
-                    <button type="submit" class="btn btn-primary" id="email-two-factor-action"
-                            {{ not app.user.emailVerified ? 'disabled' }}>Enable</button>
-                    {% do emailTwoFactorForm.currentPassword.setRendered() %}
-                {% endif %}
             </div>
-            {% if twoFactorEnabled %}
-                <dialog class="dialog" id="email-two-factor-dialog" aria-labelledby="email-two-factor-dialog-title"
-                        {% if reopenTwoFactorDialog %}data-reopen{% endif %}>
-                    <div class="dialog-header">
-                        <h3 class="dialog-title" id="email-two-factor-dialog-title">Disable two-factor authentication</h3>
-                    </div>
-                    <div class="dialog-body">
-                        <p>Confirm your current password. You’ll be signed out and need to sign in again.</p>
-                        {{ form_errors(emailTwoFactorForm) }}
-                        {{ form_row(emailTwoFactorForm.currentPassword, {required: true}) }}
-                    </div>
-                    <div class="dialog-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="dialog">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Confirm disable</button>
-                    </div>
-                </dialog>
-            {% endif %}
-            {{ form_end(emailTwoFactorForm) }}
-            {% if reopenTwoFactorDialog %}
-                <script type="module">
-                    import { Dialog } from 'bootstrap';
-
-                    Dialog.getOrCreateInstance(document.getElementById('email-two-factor-dialog')).show();
-                </script>
-            {% endif %}
-        </section>
+        </div>
     </div>
 {% endblock %}

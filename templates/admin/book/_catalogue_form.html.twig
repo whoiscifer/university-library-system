@@ -1,0 +1,27 @@
+{% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
+{% import '@Admin/book/_catalogue_edit_fields.html.twig' as fields %}
+
+{% block title %}{{ pageTitle }} · ULibrary{% endblock %}
+{% block importmap %}{{ importmap(['app', 'admin_edition']) }}{% endblock %}
+
+{% block content %}
+    <div class="admin-facilities">
+        <a href="{{ backUrl }}" class="facility-admin-id d-inline-block small mb-3">← Back</a>
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 mb-4">
+            <h1 class="facility-admin-title mb-0">{{ pageTitle }}</h1>
+            {% if editing %}<p class="mb-0 text-break">{{ record.aliasSet.primaryAlias.name }}</p>{% endif %}
+        </header>
+        <section class="facility-admin-panel border rounded-4 bg-white col-12 lg:col-8" aria-labelledby="catalogue-form">
+            {{ heading.section('catalogue-form', 'Catalogue details', 'fa-pen-to-square', 'green') }}
+            {{ form_start(form, {attr: {class: 'book-picker-form p-3 lg:p-4', 'data-catalogue-form': '', 'data-turbo': 'false', novalidate: true}}) }}
+                {{ form_errors(form) }}
+                {{ fields.render(form) }}
+                <div class="d-flex gap-2 border-top pt-3">
+                    <button type="submit" class="btn btn-solid theme-success">{{ editing ? 'Save changes' : pageTitle }}</button>
+                    <a href="{{ backUrl }}" class="btn btn-outline theme-inverse">Cancel</a>
+                </div>
+            {{ form_end(form) }}
+        </section>
+    </div>
+{% endblock %}

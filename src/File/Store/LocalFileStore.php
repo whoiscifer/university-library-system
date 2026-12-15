@@ -26,7 +26,7 @@ final readonly class LocalFileStore implements FileStore
 
     private static function GetPath(string $identifier): string
     {
-        return ltrim($identifier, 'local:');
+        return substr($identifier, strlen('local:'));
     }
 
     #[Override]
@@ -34,12 +34,12 @@ final readonly class LocalFileStore implements FileStore
     {
         $key = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)
                 |> $this->slugger->slug(...)
-                |> (fn($s) => uniqid() . '-' . $s . '-' . $file->guessExtension())
-                |> (fn($s) => $s[0] . '/' . $s);
+                |> (fn($s) => uniqid() . '-' . $s . '.' . $file->guessExtension());
+        $directory = $key[0];
 
-        $file->move($this->localPath, $key);
+        $file->move($this->localPath . '/' . $directory, $key);
 
-        return 'local:' . $key;
+        return 'local:' . $directory . '/' . $key;
     }
 
     #[Override]

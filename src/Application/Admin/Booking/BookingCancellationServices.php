@@ -33,7 +33,7 @@ final readonly class BookingCancellationServices
         });
 
         if ($changed) {
-            $this->eventHub->publish(new BookingCancelledEvent($booking->id));
+            $this->eventHub->publish(new BookingCancelledEvent($booking));
         }
 
         return $changed;

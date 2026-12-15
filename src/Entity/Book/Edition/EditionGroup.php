@@ -26,11 +26,11 @@ class EditionGroup
     public ?int $id;
 
     #[ORM\Column(nullable: true)]
-    public ?string $disambiguation;
+    public ?string $disambiguation = null;
 
     #[ORM\ManyToOne(targetEntity: EditionGroupType::class, inversedBy: 'editionGroups')]
     #[ORM\JoinColumn(name: 'type_id', referencedColumnName: 'id', nullable: true)]
-    public ?EditionGroupType $type;
+    public ?EditionGroupType $type = null;
 
     #[ORM\OneToOne(targetEntity: AliasSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'alias_set_id', referencedColumnName: 'id', nullable: false)]
@@ -38,7 +38,7 @@ class EditionGroup
 
     #[ORM\OneToOne(targetEntity: IdentifierSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'identifier_set_id', referencedColumnName: 'id', nullable: true)]
-    public ?IdentifierSet $identifierSet;
+    public ?IdentifierSet $identifierSet = null;
 
     #[ORM\OneToOne(targetEntity: AuthorCreditSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'author_credit_set_id', referencedColumnName: 'id', nullable: false)]

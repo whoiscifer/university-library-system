@@ -34,38 +34,38 @@ class Edition
     public ?int $id;
 
     #[ORM\Column(nullable: true)]
-    public ?string $disambiguation;
+    public ?string $disambiguation = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    public ?string $description;
+    public ?string $description = null;
 
     #[ORM\Column(nullable: true)]
-    public ?DateTimeImmutable $releaseDate;
+    public ?DateTimeImmutable $releaseDate = null;
 
     #[ORM\ManyToOne(targetEntity: Publisher::class, inversedBy: 'editions')]
     #[ORM\JoinColumn(name: 'publisher_id', referencedColumnName: 'id', nullable: true)]
-    public ?Publisher $publisher;
+    public ?Publisher $publisher = null;
 
     #[ORM\Embedded(class: Dimensions::class)]
-    public ?Dimensions $dimensions;
+    public ?Dimensions $dimensions = null;
 
     #[ORM\Column(nullable: true)]
-    public ?int $weight;  // in grams
+    public ?int $weight = null;  // in grams
 
     #[ORM\Column(nullable: true)]
-    public ?int $pages;
+    public ?int $pages = null;
 
     #[ORM\ManyToOne(targetEntity: EditionFormat::class, inversedBy: 'editions')]
     #[ORM\JoinColumn(name: 'format_id', referencedColumnName: 'id', nullable: true)]
-    public ?EditionFormat $format;
+    public ?EditionFormat $format = null;
 
     #[ORM\ManyToOne(targetEntity: EditionStatus::class, inversedBy: 'editions')]
     #[ORM\JoinColumn(name: 'status_id', referencedColumnName: 'id', nullable: true)]
-    public ?EditionStatus $status;
+    public ?EditionStatus $status = null;
 
     #[ORM\ManyToOne(targetEntity: Language::class, inversedBy: 'editions')]
-    #[ORM\JoinColumn(name: 'status_id', referencedColumnName: 'id', nullable: true)]
-    public ?Language $language;
+    #[ORM\JoinColumn(name: 'language_id', referencedColumnName: 'id', nullable: true)]
+    public ?Language $language = null;
 
     #[ORM\ManyToOne(targetEntity: EditionGroup::class, inversedBy: 'editions')]
     #[ORM\JoinColumn(name: 'group_id', referencedColumnName: 'id', nullable: false)]
@@ -77,7 +77,7 @@ class Edition
 
     #[ORM\OneToOne(targetEntity: IdentifierSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'identifier_set_id', referencedColumnName: 'id', nullable: true)]
-    public ?IdentifierSet $identifierSet;
+    public ?IdentifierSet $identifierSet = null;
 
     #[ORM\OneToOne(targetEntity: AuthorCreditSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'author_credit_set_id', referencedColumnName: 'id', nullable: false)]
@@ -85,14 +85,16 @@ class Edition
 
     #[ORM\OneToOne(targetEntity: FileSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'image_set_id', referencedColumnName: 'id', nullable: true)]
-    public ?FileSet $imageSet;
+    public ?FileSet $imageSet = null;
 
     /** @var Collection<int, EditionWork> */
     #[ORM\OneToMany(targetEntity: EditionWork::class, mappedBy: 'edition', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sortOrder' => 'ASC'])]
     public Collection $works;
 
     /** @var Collection<int, EditionAuthor> */
     #[ORM\OneToMany(targetEntity: EditionAuthor::class, mappedBy: 'edition', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sortOrder' => 'ASC'])]
     public Collection $authors;
 
     /** @var Collection<int, Book> */

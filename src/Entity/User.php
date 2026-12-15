@@ -30,6 +30,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public const string ROLE_ADMIN = 'ROLE_ADMIN';
 
     private const int EMAIL_CODE_LIFETIME = 300;
+    public const int EMAIL_CODE_RESEND_DELAY = 30;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -147,6 +148,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     {
         $expiresAt = Clock::get()->now()->getTimestamp() + self::EMAIL_CODE_LIFETIME;
         $this->authCode = sprintf('%s:%d:%s', $authCode, $expiresAt, bin2hex(random_bytes(16)));
+    }
+
+    /** Seconds left before another sign-in code may be emailed. */
+    public function getEmailAuthResendDelay(): int
+    {
+        if ($this->authCode === null || $this->getEmailAuthCode() === null) {
+            return 0;
+        }
+
+        $issuedAt = (int) explode(':', $this->authCode)[1] - self::EMAIL_CODE_LIFETIME;
+
+        return max(0, $issuedAt + self::EMAIL_CODE_RESEND_DELAY - Clock::get()->now()->getTimestamp());
     }
 
     #[Override]

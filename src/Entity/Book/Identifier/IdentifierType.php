@@ -69,4 +69,13 @@ abstract class IdentifierType
         $this->children = new ArrayCollection();
         $this->identifiers = new ArrayCollection();
     }
+
+    public function validate(string $value): bool
+    {
+        if (null === $this->validationRegex || '' === $this->validationRegex) {
+            return true;
+        }
+
+        return 1 === @preg_match('~'.str_replace('~', '\\~', $this->validationRegex).'~D', $value);
+    }
 }

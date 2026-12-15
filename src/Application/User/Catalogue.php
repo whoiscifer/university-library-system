@@ -239,7 +239,7 @@ final readonly class Catalogue
     /** @param list<array{id: int|string}> $editions
      *  @return list<array<string, mixed>>
      */
-    private function withCatalogueMetadata(array $editions): array
+    public function withCatalogueMetadata(array $editions): array
     {
         if ($editions === []) {
             return [];

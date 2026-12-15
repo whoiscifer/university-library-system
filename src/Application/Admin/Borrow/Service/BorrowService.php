@@ -75,13 +75,14 @@ final class BorrowService
                 );
 
                 foreach ($books as $book) {
-                    $this->em->lock(
+                    $this->em->refresh(
                         $book,
                         LockMode::PESSIMISTIC_WRITE
                     );
 
                     if (
-                        $this->borrowRepository
+                        $book->isDeleted()
+                        || $this->borrowRepository
                             ->findActiveByBook($book) !== null
                     ) {
                         throw new DomainException(

@@ -1,51 +1,74 @@
-{# Authentication errors #}
-{% if authenticationError %}
-    <p>{{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}</p>
-{% endif %}
+{% extends '@Login/account_form_layout.html.twig' %}
 
-{# Let the user select the authentication method #}
-{% if availableTwoFactorProviders|length > 1 %}
-    <p>{{ "choose_provider"|trans({}, 'SchebTwoFactorBundle') }}:
-        {% for provider in availableTwoFactorProviders %}
-            <a href="{{ path("2fa_login", {"preferProvider": provider}) }}">{{ provider }}</a>
-        {% endfor %}
-    </p>
-{% endif %}
+{% set providerNames = {email: 'Email code', totp: 'Authenticator app'} %}
 
-{# Display current two-factor provider #}
-<p class="label"><label for="_auth_code">{{ "auth_code"|trans({}, 'SchebTwoFactorBundle') }} {{ twoFactorProvider }}:</label></p>
-{% if twoFactorProvider == 'email' %}
-    <p>Your email code expires after five minutes and can only be used once.</p>
-{% endif %}
+{% block title %}Verify your sign-in · ULibrary{% endblock %}
+{% block form_heading %}{{ twoFactorProvider == 'email' ? 'Check your email' : 'Enter your code' }}{% endblock %}
 
-<form class="form" action="{{ checkPathUrl ? checkPathUrl: path(checkPathRoute) }}" method="post">
-    <p class="widget">
-        <input
-            id="_auth_code"
-            type="text"
-            name="{{ authCodeParameterName }}"
-            autocomplete="one-time-code"
-            autofocus
-            {#
-            https://www.twilio.com/blog/html-attributes-two-factor-authentication-autocomplete
-            If your 2fa methods are using numeric codes only, add these attributes for better user experience:
-            inputmode="numeric"
-            pattern="[0-9]*"
-            #}
-        />
-    </p>
-
-    {% if displayTrustedOption %}
-        <p class="widget"><label for="_trusted"><input id="_trusted" type="checkbox" name="{{ trustedParameterName }}" /> {{ "trusted"|trans({}, 'SchebTwoFactorBundle') }}</label></p>
+{% block account_form %}
+    {% if authenticationError %}
+        <div class="alert theme-danger mb-3" role="alert">{{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}</div>
     {% endif %}
-    {% if isCsrfProtectionEnabled %}
-        <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
-    {% endif %}
-    <p class="submit"><input type="submit" value="{{ "login"|trans({}, 'SchebTwoFactorBundle') }}" /></p>
-</form>
 
-<div class="cancel">
-    <twig:LogoutLink>
-        {{ 'cancel'|trans({}, 'SchebTwoFactorBundle') }}
-    </twig:LogoutLink>
-</div>
+    {% for message in app.flashes('two_factor') %}
+        <div class="alert theme-success mb-3" role="status">{{ message }}</div>
+    {% endfor %}
+    {% for message in app.flashes('two_factor_error') %}
+        <div class="alert theme-warning mb-3" role="alert">{{ message }}</div>
+    {% endfor %}
+
+    {% if twoFactorProvider == 'email' %}
+        <p class="fg-2 mb-4 text-break">Enter the code we sent to <strong>{{ app.user.userIdentifier }}</strong>.</p>
+    {% else %}
+        <p class="fg-2 mb-4">Enter the code from your authenticator app.</p>
+    {% endif %}
+
+    <form action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" method="post">
+        <div class="mb-4">
+            <label class="form-label fw-semibold" for="_auth_code">{{ 'auth_code'|trans({}, 'SchebTwoFactorBundle') }}</label>
+            <input class="form-control" type="text" name="{{ authCodeParameterName }}" id="_auth_code"
+                   autocomplete="one-time-code" inputmode="numeric"
+                   {% if twoFactorProvider == 'email' %}aria-describedby="auth-code-help"{% endif %} required autofocus>
+            {% if twoFactorProvider == 'email' %}
+                <p class="small fg-2 mt-2 mb-0" id="auth-code-help">Your email code expires after five minutes and can only be used once.</p>
+            {% endif %}
+        </div>
+
+        {% if displayTrustedOption %}
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <input type="checkbox" name="{{ trustedParameterName }}" id="_trusted">
+                <label class="small" for="_trusted">{{ 'trusted'|trans({}, 'SchebTwoFactorBundle') }}</label>
+            </div>
+        {% endif %}
+
+        {% if isCsrfProtectionEnabled %}
+            <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+        {% endif %}
+
+        <button class="btn-solid theme-success w-100 py-2 fw-semibold" type="submit">Verify and sign in</button>
+    </form>
+
+    {% if twoFactorProvider == 'email' %}
+        {# The first code is sent just after this page renders, so its cooldown has not been saved yet. #}
+        {% set resendDelay = app.token.isTwoFactorProviderPrepared('email') ? app.user.emailAuthResendDelay : constant('App\\Entity\\User::EMAIL_CODE_RESEND_DELAY') %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4">
+            <p class="small fg-2 mb-0">Didn't get the code?</p>
+            <twig:ResendButton action="{{ path('app_2fa_resend') }}" csrfTokenId="resend_2fa"
+                               label="Resend code" delay="{{ resendDelay }}" />
+        </div>
+    {% endif %}
+
+    {% if availableTwoFactorProviders|length > 1 %}
+        <p class="small fg-2 mt-4 mb-0">
+            Use another method:
+            {% for provider in availableTwoFactorProviders|filter(provider => provider != twoFactorProvider) %}
+                <a class="fg-emphasis-success fw-semibold" href="{{ path('2fa_login', {preferProvider: provider}) }}">{{ providerNames[provider] ?? provider }}</a>
+            {% endfor %}
+        </p>
+    {% endif %}
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-3 mt-4">
+        <p class="small fg-2 mb-0">Not you?</p>
+        <twig:LogoutLink class="btn-outline btn-sm theme-success">{{ 'cancel'|trans({}, 'SchebTwoFactorBundle') }}</twig:LogoutLink>
+    </div>
+{% endblock %}

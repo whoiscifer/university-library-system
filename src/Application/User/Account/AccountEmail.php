@@ -8,10 +8,10 @@ use App\Entity\User;
 use App\Repository\ResetPasswordRequestRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
@@ -62,13 +62,29 @@ final readonly class AccountEmail
         }
 
         $signature = $this->verification->generateSignature('app_verify_email', (string) $user->id, $user->email);
-        $this->mailer->send((new Email())
+        $this->mailer->send((new TemplatedEmail())
             ->from($this->sender)
             ->to($user->email)
             ->subject('Verify your library account email')
-            ->text("Verify the email address for your library account.\n\n".$signature->getSignedUrl()));
+            ->text("Verify the email address for your library account.\n\n".$signature->getSignedUrl())
+            ->htmlTemplate('email/verify_email.html.twig')
+            ->context([
+                'username' => $user->username,
+                'signedUrl' => $signature->getSignedUrl(),
+                'expirationKey' => $signature->getExpirationMessageKey(),
+                'expirationData' => $signature->getExpirationMessageData(),
+            ]));
 
         return true;
+    }
+
+    /** Seconds left before another verification link may be emailed. */
+    public function resendDelay(User $user): int
+    {
+        // Consuming zero tokens reads the limit without using it.
+        $availableAt = $this->limiter->create((string) $user->id)->consume(0)->getRetryAfter();
+
+        return max(0, (int) floor($availableAt->getTimestamp() - microtime(true)));
     }
 
     public function verify(User $user, Request $request): bool

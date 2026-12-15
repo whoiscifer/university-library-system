@@ -1,0 +1,34 @@
+{% props
+    ## string The URL the form posts to.
+    action,
+    ## string The CSRF token ID checked by that URL.
+    csrfTokenId,
+    ## string The button text.
+    label,
+    ## int Seconds left before another email can be requested.
+    delay = 0
+%}
+
+<form method="post" action="{{ action }}" {{ attributes }}>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrfTokenId) }}">
+    <button class="btn-outline btn-sm theme-success" type="submit">{{ label }}</button>
+    {% if delay > 0 %}
+        <script>
+            (() => {
+                const button = document.currentScript.parentElement.querySelector('button');
+                const label = button.textContent;
+                const availableAt = Date.now() + {{ delay }} * 1000;
+
+                // The server enforces the cooldown; this only shows the time left.
+                (function update() {
+                    const seconds = Math.ceil((availableAt - Date.now()) / 1000);
+                    button.disabled = seconds > 0;
+                    button.textContent = seconds > 0 ? `${label} (${seconds}s)` : label;
+                    if (seconds > 0 && button.isConnected) {
+                        setTimeout(update, 250);
+                    }
+                })();
+            })();
+        </script>
+    {% endif %}
+</form>

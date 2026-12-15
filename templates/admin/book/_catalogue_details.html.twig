@@ -1,0 +1,37 @@
+{% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
+{% set name = record.aliasSet.primaryAlias.name %}
+
+{% block title %}{{ name }} · {{ listLabel }} · ULibrary{% endblock %}
+
+{% block content %}
+    <div class="admin-facilities text-break">
+        <a href="{{ path(listRoute) }}" class="facility-admin-id d-inline-block small mb-3">← Back to {{ listLabel|lower }}</a>
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+            <div class="facility-admin-intro">
+                <p class="small fw-semibold mb-2">{{ recordLabel }} #{{ record.id }}</p>
+                <h1 class="facility-admin-title mb-0">{{ name }}</h1>
+                {% if record.disambiguation|default %}<p class="mb-0">{{ record.disambiguation }}</p>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ path(editRoute, {id: record.id}) }}" class="btn btn-solid theme-success">{{ editLabel }}</a>
+                <a href="{{ path(deleteRoute, {id: record.id}) }}" class="btn btn-outline theme-danger">Remove {{ recordLabel|lower }}</a>
+            </div>
+        </header>
+        <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="catalogue-details">
+            {{ heading.section('catalogue-details', recordLabel ~ ' details', 'fa-list', 'green') }}
+            <dl class="row g-3 mx-0 mb-0 p-3 lg:p-4">
+                <div class="col-12 sm:col-6"><dt>Name</dt><dd class="mb-0">{{ name }}</dd></div>
+                <div class="col-12 sm:col-6"><dt>Name language</dt><dd class="mb-0">{{ record.aliasSet.primaryAlias.language.label ?? '—' }}</dd></div>
+                {% for alias in record.aliasSet.aliases|filter(alias => alias.id != record.aliasSet.primaryAlias.id) %}
+                    <div class="col-12 sm:col-6"><dt>Alternative name</dt><dd class="mb-0">{{ alias.name }}</dd></div>
+                {% endfor %}
+                {% for identifier in record.identifierSet.identifiers ?? [] %}
+                    <div class="col-12 sm:col-6"><dt>{{ identifier.type.label }}</dt><dd class="mb-0">{{ identifier.value }}</dd></div>
+                {% endfor %}
+                {% block record_details %}{% endblock %}
+            </dl>
+        </section>
+        {% block record_relationships %}{% endblock %}
+    </div>
+{% endblock %}

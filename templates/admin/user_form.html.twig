@@ -1,21 +1,64 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as panel %}
 
 {% set editing = user is defined %}
 {% set heading = title ?? (editing ? 'Edit account' : 'Create account') %}
+{% set backUrl = editing ? path('app_admin_user_view', {id: user.id}) : path('app_admin_users') %}
 
 {% block title %}{{ heading }} · Users{% endblock %}
 
 {% block content %}
-    <div class="container px-0">
-        {% if editing %}
-            <a href="{{ path('app_admin_user_view', {id: user.id}) }}">Back to user details</a>
-        {% else %}
-            <a href="{{ path('app_admin_users') }}">Back to users</a>
-        {% endif %}
-        <h1 class="h2 mt-3">{{ heading }}</h1>
+    <div class="admin-facilities facility-admin-form-page">
+        <a href="{{ backUrl }}" class="facility-admin-id d-inline-flex align-items-center gap-2 small mb-3">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>{{ editing ? 'Back to user details' : 'Back to users' }}
+        </a>
+
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 mb-4 d-flex align-items-center gap-3">
+            <span class="facility-admin-icon facility-admin-form-hero-icon facility-admin-icon-green" aria-hidden="true">
+                <i class="fa-solid {{ not editing ? 'fa-user-plus' : form.username is defined ? 'fa-user-pen' : 'fa-user-gear' }}"></i>
+            </span>
+            <div class="facility-admin-intro min-w-0">
+                <h1 class="facility-admin-title mb-2">{{ heading }}</h1>
+                <p class="mb-0 text-break">{{ editing ? user.username : 'Set up a new account. We will email a link to verify the address.' }}</p>
+            </div>
+        </header>
+
         {{ form_start(form) }}
-        {{ form_widget(form) }}
-        <button class="btn btn-primary" type="submit">{{ editing ? 'Save changes' : 'Create account' }}</button>
+            {{ form_errors(form) }}
+            <div class="row g-4 align-items-start">
+                <div class="col-12{{ form.plainPassword is defined ? ' lg:col-7' }}">
+                    <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="account-title">
+                        {{ panel.section('account-title', form.username is defined ? 'Account details' : 'Role', form.username is defined ? 'fa-id-badge' : 'fa-user-shield', 'green') }}
+                        <div class="p-3 lg:p-4">
+                            {% if form.username is defined %}
+                                {{ form_row(form.username) }}
+                                {{ form_row(form.email) }}
+                            {% endif %}
+                            {% if form.role is defined %}
+                                {{ form_row(form.role, {attr: {class: 'form-control'}, label_attr: {class: 'd-block'}}) }}
+                            {% endif %}
+                        </div>
+                    </section>
+                </div>
+
+                {% if form.plainPassword is defined %}
+                    <div class="col-12 lg:col-5">
+                        <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="password-title">
+                            {{ panel.section('password-title', 'Password', 'fa-lock', 'blue') }}
+                            <div class="p-3 lg:p-4">
+                                {{ form_row(form.plainPassword) }}
+                            </div>
+                        </section>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="facility-admin-actions d-flex justify-content-end flex-wrap gap-2 border-top mt-4 pt-3">
+                <a class="btn btn-outline theme-inverse" href="{{ backUrl }}">Cancel</a>
+                <button class="btn btn-solid theme-success" type="submit">
+                    <i class="fa-solid {{ editing ? 'fa-check' : 'fa-plus' }} me-2" aria-hidden="true"></i>{{ editing ? 'Save changes' : 'Create account' }}
+                </button>
+            </div>
         {{ form_end(form) }}
     </div>
 {% endblock %}

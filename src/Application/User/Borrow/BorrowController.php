@@ -102,26 +102,62 @@ final class BorrowController extends AbstractController
 
     #[Route('/api/borrows/me', name: 'api_borrow_my_history', methods: ['GET'])]
     public function myHistory(
+        Request $request,
         #[CurrentUser] ?User $currentUser
     ): JsonResponse {
+        $requestId = $request->headers->get('X-Request-ID');
+        $timestamp = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+
+        if ($requestId === null || !preg_match('/^[a-zA-Z0-9-]{8,64}$/D', $requestId)) {
+            return $this->json([
+                'status' => 'F',
+                'userDetails' => (object) [],
+                'timeStamp' => $timestamp,
+                'timestamp' => $timestamp,
+                'message' => 'A valid X-Request-ID header is required.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
         if (!$currentUser instanceof User) {
             return $this->json([
                 'status' => 'F',
+                'requestID' => $requestId,
+                'userDetails' => (object) [],
+                'timeStamp' => $timestamp,
+                'timestamp' => $timestamp,
                 'message' => 'Unauthorized',
             ], Response::HTTP_UNAUTHORIZED);
         }
 
-        return $this->buildHistoryResponse($currentUser);
+        return $this->buildHistoryResponse($currentUser, $requestId);
     }
 
     #[Route('/api/borrows/user/{id}', name: 'api_borrow_user_history', methods: ['GET'])]
     public function userHistory(
         User $user,
+        Request $request,
         #[CurrentUser] ?User $currentUser
     ): JsonResponse {
+        $requestId = $request->headers->get('X-Request-ID');
+        $timestamp = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+
+        if ($requestId === null || !preg_match('/^[a-zA-Z0-9-]{8,64}$/D', $requestId)) {
+            return $this->json([
+                'status' => 'F',
+                'userDetails' => (object) [],
+                'timeStamp' => $timestamp,
+                'timestamp' => $timestamp,
+                'message' => 'A valid X-Request-ID header is required.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
         if (!$currentUser instanceof User) {
             return $this->json([
                 'status' => 'F',
+                'requestID' => $requestId,
+                'userDetails' => (object) [],
+                'timeStamp' => $timestamp,
+                'timestamp' => $timestamp,
                 'message' => 'Unauthorized',
             ], Response::HTTP_UNAUTHORIZED);
         }
@@ -133,11 +169,15 @@ final class BorrowController extends AbstractController
         ) {
             return $this->json([
                 'status' => 'F',
+                'requestID' => $requestId,
+                'userDetails' => (object) [],
+                'timeStamp' => $timestamp,
+                'timestamp' => $timestamp,
                 'message' => 'Forbidden',
             ], Response::HTTP_FORBIDDEN);
         }
 
-        return $this->buildHistoryResponse($user);
+        return $this->buildHistoryResponse($user, $requestId);
     }
 
     #[Route('/api/borrows', name: 'api_borrow_create', methods: ['POST'])]
@@ -293,27 +333,37 @@ final class BorrowController extends AbstractController
         }
     }
 
-    private function buildHistoryResponse(User $user): JsonResponse
+    private function buildHistoryResponse(User $user, ?string $requestId = null): JsonResponse
     {
         $now = new DateTimeImmutable();
-
         $records = $this->borrowRepository
             ->findHistoryByUser($user);
+        $activeBorrowCount = $this->borrowRepository->countActiveByUser($user);
+        $maxBorrowLimit = $this->borrowService->getMaxBorrowLimit($user);
+        $totalUnpaidLateFee = $this->borrowService->getTotalUnpaidLateFeeForUser($user, $now);
+        $borrows = array_map(
+            fn (Borrow $borrow): array => $this->serializeBorrow($borrow, $now),
+            $records,
+        );
+        $timestamp = $now->format('Y-m-d H:i:s');
 
         return $this->json([
             'status' => 'S',
-            'timestamp' => $now->format('Y-m-d H:i:s'),
+            'requestID' => $requestId,
+            'timeStamp' => $timestamp,
+            'timestamp' => $timestamp,
             'userId' => $user->id,
-            'activeBorrowCount' => $this->borrowRepository
-                ->countActiveByUser($user),
-            'maxBorrowLimit' => $this->borrowService
-                ->getMaxBorrowLimit($user),
-            'totalUnpaidLateFee' => $this->borrowService
-                ->getTotalUnpaidLateFeeForUser($user, $now),
-            'borrows' => array_map(
-                fn (Borrow $b): array => $this->serializeBorrow($b, $now),
-                $records
-            ),
+            'activeBorrowCount' => $activeBorrowCount,
+            'maxBorrowLimit' => $maxBorrowLimit,
+            'totalUnpaidLateFee' => $totalUnpaidLateFee,
+            'borrows' => $borrows,
+            'userDetails' => [
+                'userId' => $user->id,
+                'activeBorrowCount' => $activeBorrowCount,
+                'maxBorrowLimit' => $maxBorrowLimit,
+                'totalUnpaidLateFee' => $totalUnpaidLateFee,
+                'borrows' => $borrows,
+            ],
         ]);
     }
 

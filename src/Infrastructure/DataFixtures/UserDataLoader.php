@@ -8,6 +8,7 @@ use App\Entity\CardRenewal;
 use App\Entity\LibraryCard;
 use App\Entity\User;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Persistence\ObjectManager;
@@ -27,7 +28,7 @@ final class UserDataLoader extends Fixture
     #[Override]
     public function load(ObjectManager $manager): void
     {
-        $now = new DateTimeImmutable();
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         $userRepository = $manager->getRepository(User::class);
 

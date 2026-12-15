@@ -10,10 +10,12 @@ use App\Entity\Book;
 use App\Entity\Borrow;
 use App\Entity\User;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\Expr\Join;
 use DomainException;
 use DateTimeImmutable;
+use DateTimeZone;
 
 final readonly class CartCheckoutFacade
 {
@@ -35,7 +37,7 @@ final readonly class CartCheckoutFacade
             throw new DomainException('Only student and lecturer accounts can borrow books.');
         }
 
-        $now = new DateTimeImmutable();
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         if ($member->libraryCard === null || !$member->libraryCard->isValidAt($now)) {
             throw new DomainException('A valid library card is required to borrow books. Please check your account details.');
         }
@@ -46,8 +48,8 @@ final readonly class CartCheckoutFacade
             ->where('overdueBorrow.user = :member')
             ->andWhere('overdueBorrow.returnedAt IS NULL')
             ->andWhere('overdueBorrow.dueAt < :now')
-            ->setParameter('member', $member, User::class)
-            ->setParameter('now', $now, DateTimeImmutable::class)
+            ->setParameter('member', $member->id, Types::INTEGER)
+            ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
             ->setMaxResults(1)
             ->getQuery()->getOneOrNullResult();
 

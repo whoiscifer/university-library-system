@@ -8,7 +8,6 @@ use App\Application\Enquiry\EnquiryReplyFormType;
 use App\Entity\Enquiry;
 use App\Entity\EnquiryReply;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -24,7 +23,7 @@ final class UserEnquiryController extends AbstractController
     #[Route('/history', name: 'app_user_enquiries', methods: ['GET'])]
     public function index(
         Request $request,
-        EntityManagerInterface $entityManager,
+        UserEnquiryFacade $enquiries,
         EnquiryImageStorage $imageStorage,
     ): Response
     {
@@ -34,7 +33,7 @@ final class UserEnquiryController extends AbstractController
         }
 
         if ($request->isMethod('GET') && $request->query->has('enquiry_image')) {
-            $enquiry = $entityManager->getRepository(Enquiry::class)->find($request->query->getInt('enquiry_image'));
+            $enquiry = $enquiries->findEnquiry($request->query->getInt('enquiry_image'));
             if (!$enquiry instanceof Enquiry || !$this->canViewEnquiry($user, $enquiry)) {
                 throw $this->createNotFoundException('Image not found.');
             }
@@ -43,7 +42,7 @@ final class UserEnquiryController extends AbstractController
         }
 
         if ($request->isMethod('GET') && $request->query->has('reply_image')) {
-            $reply = $entityManager->getRepository(EnquiryReply::class)->find($request->query->getInt('reply_image'));
+            $reply = $enquiries->findReply($request->query->getInt('reply_image'));
             if (!$reply instanceof EnquiryReply || !$this->canViewEnquiry($user, $reply->enquiry)) {
                 throw $this->createNotFoundException('Image not found.');
             }
@@ -53,18 +52,14 @@ final class UserEnquiryController extends AbstractController
 
         return $this->render('user/enquiry.html.twig', [
             'form' => $this->createForm(UserEnquiryFormType::class)->createView(),
-            'enquiries' => $entityManager->getRepository(Enquiry::class)->findBy(
-                ['user' => $user],
-                ['submittedAt' => 'DESC'],
-            ),
+            'enquiries' => $enquiries->enquiriesFor($user),
         ]);
     }
 
     #[Route('/history', name: 'app_user_enquiry_submit', methods: ['POST'])]
     public function submit(
         Request $request,
-        EntityManagerInterface $entityManager,
-        EnquiryImageStorage $imageStorage,
+        UserEnquiryFacade $enquiries,
     ): Response
     {
         $user = $this->getUser();
@@ -77,18 +72,8 @@ final class UserEnquiryController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            // The form only maps enquiry fields; the owner comes from the signed-in account.
-            $enquiry->user = $user;
-
             $image = $form->get('image')->getData();
-            $imageFilename = null;
-            if ($image instanceof UploadedFile) {
-                $imageFilename = $imageStorage->store($image);
-            }
-            $enquiry->imageFilename = $imageFilename;
-
-            $entityManager->persist($enquiry);
-            $entityManager->flush();
+            $enquiries->submit($enquiry, $user, $image instanceof UploadedFile ? $image : null);
 
             $this->addFlash('success', 'Your enquiry has been submitted.');
 
@@ -96,11 +81,8 @@ final class UserEnquiryController extends AbstractController
         }
 
         return $this->render('user/enquiry.html.twig', [
-            'form' => $form->createView(),
-            'enquiries' => $entityManager->getRepository(Enquiry::class)->findBy(
-                ['user' => $user],
-                ['submittedAt' => 'DESC'],
-            ),
+            'form' => $form,
+            'enquiries' => $enquiries->enquiriesFor($user),
         ]);
     }
 
@@ -128,8 +110,7 @@ final class UserEnquiryController extends AbstractController
     public function reply(
         #[MapEntity(id: 'id')] Enquiry $enquiry,
         Request $request,
-        EntityManagerInterface $entityManager,
-        EnquiryImageStorage $imageStorage,
+        UserEnquiryFacade $enquiries,
     ): Response
     {
         $user = $this->getUser();
@@ -149,17 +130,7 @@ final class UserEnquiryController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $image = $form->get('image')->getData();
-            if ($image instanceof UploadedFile) {
-                $reply->imageFilename = $imageStorage->store($image);
-            }
-
-            $reply->enquiry = $enquiry;
-            $reply->author = $user;
-            $enquiry->replies->add($reply);
-            $enquiry->status = 'new';
-
-            $entityManager->persist($reply);
-            $entityManager->flush();
+            $enquiries->addReply($reply, $enquiry, $user, $image instanceof UploadedFile ? $image : null);
 
             $this->addFlash('success', 'Your reply has been sent. Staff will review it.');
 

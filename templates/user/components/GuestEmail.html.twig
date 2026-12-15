@@ -1,12 +1,13 @@
 <div {{ attributes }}>
     {% set status = this.emailStatus %}
-    <input type="email" class="form-control{{ status ? (status.valid ? ' is-valid' : ' is-invalid') : '' }}"
+    {% set valid = status.valid ?? null %}
+    <input type="email" class="form-control{{ valid is same as(true) ? ' is-valid' : (valid is same as(false) ? ' is-invalid' : '') }}"
            id="{{ inputId }}" name="{{ inputName }}" value="{{ email }}" maxlength="254"
            data-model="debounce(450)|email" aria-describedby="{{ inputId }}-status"
-           {% if status and not status.valid %}aria-invalid="true"{% endif %} required>
+           {% if valid is same as(false) %}aria-invalid="true"{% endif %} required>
     <div id="{{ inputId }}-status" role="status">
         {% if status %}
-            <div class="{{ status.valid ? 'valid-feedback' : 'invalid-feedback' }} d-block">{{ status.message }}</div>
+            <div class="{{ valid is same as(true) ? 'valid-feedback' : (valid is same as(false) ? 'invalid-feedback' : 'form-text') }} d-block">{{ status.message }}</div>
         {% endif %}
     </div>
 </div>

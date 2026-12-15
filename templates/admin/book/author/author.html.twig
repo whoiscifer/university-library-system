@@ -1,0 +1,15 @@
+{% extends '@Admin/book/_catalogue_details.html.twig' %}
+{% set recordLabel = 'Author' %}
+{% set listLabel = 'Authors' %}
+{% set listRoute = 'app_admin_authors' %}
+{% set editLabel = 'Edit author' %}
+{% set editRoute = 'app_admin_author_edit' %}
+{% set deleteRoute = 'app_admin_author_delete' %}
+
+{% block record_details %}
+    <div class="col-12 sm:col-6"><dt>Author type</dt><dd class="mb-0">{{ record.type.label ?? '—' }}</dd></div>
+    <div class="col-12 sm:col-6"><dt>Gender</dt><dd class="mb-0">{{ record.gender.label ?? '—' }}</dd></div>
+    {% if record.description %}
+        <div class="col-12"><dt>Description</dt><dd class="mb-0">{{ record.description|nl2br }}</dd></div>
+    {% endif %}
+{% endblock %}

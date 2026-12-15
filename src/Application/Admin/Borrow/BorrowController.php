@@ -13,12 +13,14 @@ use App\Entity\User;
 use App\Repository\BorrowRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query\ResultSetMapping;
 use DomainException;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -108,6 +110,116 @@ final class BorrowController extends AbstractController
             '@Admin/borrow/index.html.twig',
             ['datatable' => $table, 'filters' => $filters]
         );
+    }
+
+    #[Route(
+        '/api/borrows/users/stats',
+        name: 'api_borrow_user_books_stats',
+        methods: ['GET']
+    )]
+    public function GetBorrowUsersBookStats(
+        EntityManagerInterface $em,
+        #[MapQueryString] GetBorrowUsersBookStatsQuery $dto,
+    ): JsonResponse {
+        if (!$this->canManage()) {
+            return $this->json([
+                'status' => 'F',
+                'message' => 'Forbidden',
+            ], 403);
+        }
+
+        /**
+         * Example query
+        select user_id,
+               recent_borrows,
+               recent_borrow_count,
+               all_time_borrow_count,
+               percentage_borrower,
+               recent_favourite_book,
+               all_time_favourite_book
+        from (select borrow.user_id,
+                     group_concat(json_object(
+                         'book_id', borrow.book_id,
+                         'duration', timediff(coalesce(returned_at, current_timestamp), created_at),
+                         'is_extended', borrow.extended_from_id IS NOT NULL
+                                  ))                                                                  "recent_borrows",
+                     count(*)                                                                         "recent_borrow_count",
+                     (select count(*)
+                      from borrow user_borrow
+                      where user_borrow.user_id = borrow.user_id)                                     "all_time_borrow_count",
+                     count(*) /
+                     (select count(*) from borrow where created_at between :startRange and :endRange) "percentage_borrower",
+                     (select json_object('id', book_id, 'count', count(*))
+                      from borrow favourite_borrow
+                      where favourite_borrow.user_id = borrow.user_id
+                      group by user_id, book_id
+                      order by count(*) desc, book_id
+                      limit 1)                                                                        "all_time_favourite_book",
+                     (select json_object('id', book_id, 'count', count(*))
+                      from borrow favourite_borrow
+                      where favourite_borrow.user_id = borrow.user_id
+                and created_at between :startRange and :endRange
+                      group by user_id, book_id
+                      order by count(*) desc, book_id
+                      limit 1)                                                                        "recent_favourite_book"
+              from borrow
+              where created_at between :startRange and :endRange
+              group by borrow.user_id) t
+        where user_id in (:userIds)
+        order by json_value(recent_favourite_book, '$.count')
+        limit :limit;
+         */
+
+        $rsm = new ResultSetMapping();
+        $rsm->addScalarResult('user_id', 'user_id', 'integer');
+        $rsm->addScalarResult('recent_borrows', 'recent_borrows');
+        $rsm->addScalarResult('recent_borrow_count', 'recent_borrow_count', 'integer');
+        $rsm->addScalarResult('all_time_borrow_count', 'all_time_borrow_count', 'integer');
+        $rsm->addScalarResult('percentage_borrower', 'percentage_borrower', 'float');
+        $rsm->addScalarResult('recent_favourite_book', 'recent_favourite_book');
+        $rsm->addScalarResult('all_time_favourite_book', 'all_time_favourite_book');
+
+        $dateFilter = $dto->GetTimeRangeClause('created_at');
+        $userIdsFilter = $dto->GetUserIdClause('user_id');
+        $orderBys = $dto->GetOrderByClauses();
+
+        $query = <<<'EOD'
+        select user_id, recent_borrows, recent_borrow_count, all_time_borrow_count, percentage_borrower, recent_favourite_book, all_time_favourite_book
+        from (
+        select borrow.user_id,
+               group_concat(json_object(
+                       'book_id', borrow.book_id,
+                       'duration', timediff(coalesce(returned_at, current_timestamp), created_at),
+                       'is_extended', borrow.extended_from_id IS NOT NULL
+               )) "recent_borrows",
+               count(*) "recent_borrow_count",
+               (select count(*) from borrow user_borrow where user_borrow.user_id = borrow.user_id) "all_time_borrow_count",
+        EOD;
+        $query .= 'count(*) / (select count(*) from borrow' . ($dateFilter != null ? ' where ' . $dateFilter : '') . ') "percentage_borrower",' . "\n";
+        $query .= '(select json_object(\'id\', book_id, \'count\', count(*)) from borrow favourite_borrow where favourite_borrow.user_id = borrow.user_id group by user_id, book_id order by count(*) desc, book_id limit 1) "all_time_favourite_book",' . "\n";
+        $query .= '(select json_object(\'id\', book_id, \'count\', count(*)) from borrow favourite_borrow where favourite_borrow.user_id = borrow.user_id' . ($dateFilter != null ? ' and ' . $dateFilter  : '') . ' group by user_id, book_id order by count(*) desc, book_id limit 1) "recent_favourite_book"' . "\n";
+        $query .= 'from borrow' . "\n";
+        if ($dateFilter != null) $query .= 'where ' . $dateFilter . "\n";
+        $query .= 'group by borrow.user_id) t' . "\n";
+        if ($userIdsFilter != null) $query .= 'where ' . $userIdsFilter . "\n";
+        if ($orderBys != null) $query .= 'order by ' . $orderBys . "\n";
+        if ($dto->limit != null) $query .= 'limit :limit';
+        $query .= ';';
+
+        $qb = $em->createNativeQuery($query, $rsm);
+        if ($dto->startRange != null) $qb->setParameter(':startRange', $dto->startRange, DateTimeImmutable::class);
+        if ($dto->endRange != null) $qb->setParameter(':endRange', $dto->endRange, DateTimeImmutable::class);
+        if ($dto->userIds != null) $qb->setParameter(':userIds', $dto->userIds);
+        if ($dto->limit != null) $qb->setParameter(':limit', $dto->limit);
+
+        $results = $qb->getResult();
+        foreach ($results as $i => $result) {
+            $results[$i]['recent_borrows'] = json_decode('[' . $result['recent_borrows'] . ']', associative: true);
+            $results[$i]['recent_favourite_book'] = json_decode($result['recent_favourite_book'], associative: true);
+            $results[$i]['all_time_favourite_book'] = json_decode($result['all_time_favourite_book'], associative: true);
+        }
+
+        return $this->json($results);
     }
 
     #[Route(

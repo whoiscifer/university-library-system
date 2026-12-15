@@ -1,0 +1,59 @@
+{% macro control(field, removable = false) %}
+    {% set picker = 'choice' in field.vars.block_prefixes and not field.vars.expanded %}
+    {% set attr = {} %}
+    {% if picker %}
+        {% set attr = {'data-book-picker': '', 'data-placeholder': field.vars.attr['data-placeholder']|default(field.vars.placeholder|default('Select…'))} %}
+        {% if field.vars.attr['data-catalogue-lookup'] is defined %}
+            {% set attr = attr|merge({
+                'data-placeholder': 'Search…',
+                'data-book-lookup': path('app_admin_' ~ field.vars.attr['data-catalogue-lookup'] ~ '_select2_choices')
+            }) %}
+        {% endif %}
+    {% endif %}
+    {{ form_label(field) }}
+    <div class="d-flex align-items-center gap-2">
+        <div class="position-relative flex-grow-1 edition-row-control">
+            {{ form_widget(field, {attr: attr}) }}
+        </div>
+        {% if removable %}
+            <button type="button" class="btn btn-outline theme-danger flex-shrink-0" data-catalogue-remove aria-label="Remove row"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        {% endif %}
+    </div>
+    {{ form_errors(field) }}
+    {{ form_help(field) }}
+{% endmacro %}
+
+{% macro row(field) %}
+    <div class="row g-2 mt-2" data-catalogue-row="{{ field.vars.name }}">
+        {% if field.vars.compound %}
+            {{ form_errors(field) }}
+            {% for child in field %}
+                <div class="col-12 sm:col edition-row-control">{{ _self.control(child, loop.last) }}</div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">{{ _self.control(field, true) }}</div>
+        {% endif %}
+    </div>
+    {% do field.setRendered %}
+{% endmacro %}
+
+{% macro render(form) %}
+    {% for field in form %}
+        {% if field.vars.prototype is defined %}
+            <fieldset class="mb-3" data-catalogue-collection>
+                <legend class="fs-6 fw-semibold">{{ field.vars.label|default(field.vars.name|humanize) }}</legend>
+                {{ form_errors(field) }}
+                <div data-catalogue-rows>
+                    {% for row in field %}{{ _self.row(row) }}{% endfor %}
+                </div>
+                <template>{{ _self.row(field.vars.prototype) }}</template>
+                <button type="button" class="btn btn-outline theme-success btn-sm mt-2" data-catalogue-add>Add {{ field.vars.name == 'aliases' ? 'alternative name' : 'identifier' }}</button>
+            </fieldset>
+            {% do field.setRendered %}
+        {% elseif 'choice' in field.vars.block_prefixes and not field.vars.expanded %}
+            <div class="mb-3">{{ _self.control(field) }}</div>
+        {% elseif 'hidden' not in field.vars.block_prefixes %}
+            {{ form_row(field) }}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}

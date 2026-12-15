@@ -1,24 +1,59 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
-{% block title %}Users{% endblock %}
+{% block title %}Users · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="vstack">
-        <h2>Users</h2>
-        {% if is_granted('USER_CREATE') %}
-            <a class="btn btn-outline-primary align-self-start" href="{{ path('app_admin_user_create') }}">Create account</a>
-        {% endif %}
+    <div class="admin-facilities">
+        <nav class="d-flex align-items-center gap-2 fg-2 small mb-3" aria-label="Breadcrumb">
+            <a href="{{ path('app_admin_home') }}" class="fg-2">Administration</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Users</span>
+        </nav>
 
-        <form method="get" action="{{ path('app_admin_users') }}" class="d-flex flex-wrap align-items-end gap-3 my-3" aria-label="Filter users">
-            <div>
-                <label class="form-label" for="filter-role">Role</label>
-                <select class="form-control" id="filter-role" name="role">
-                    <option value="">All roles</option>
-                    {% for label, value in roleChoices %}
-                        <option value="{{ value }}"{% if filters.role == value %} selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
+        <header class="facility-admin-hero position-relative overflow-hidden rounded-4 border mb-4">
+            <img class="facility-admin-photo" src="{{ asset('images/library-reading-room.webp') }}" alt="" width="720" height="480">
+            <div class="facility-admin-intro position-relative p-4 lg:p-5">
+                <h1 class="facility-admin-title mb-2">Users</h1>
+                <p class="mb-4">Manage member accounts, roles and access.</p>
+                <a class="btn btn-outline theme-success bg-white" href="{{ path('app_admin_librarycards') }}">
+                    <i class="fa-solid fa-id-card me-2" aria-hidden="true"></i>Manage library cards
+                </a>
             </div>
+        </header>
+
+        <dl class="facility-admin-overview mb-4" aria-label="User overview">
+            {% set metrics = [
+                {label: 'Total users', value: overview.total, icon: 'fa-users', tone: 'slate'},
+                {label: 'Active users', value: overview.total - overview.blocked, icon: 'fa-circle-check', tone: 'green'},
+                {label: 'Blocked users', value: overview.blocked, icon: 'fa-user-lock', tone: 'danger'}
+            ] %}
+            {% for metric in metrics %}
+                <div class="facility-admin-metric d-flex align-items-center gap-3 border rounded-4 p-3 bg-white">
+                    <span class="facility-admin-icon facility-admin-icon-{{ metric.tone }}" aria-hidden="true">
+                        <i class="fa-solid {{ metric.icon }}"></i>
+                    </span>
+                    <div>
+                        <dt class="fg-2 small fw-normal">{{ metric.label }}</dt>
+                        <dd class="fs-xl fw-bold lh-sm mb-0">{{ metric.value|number_format }}</dd>
+                    </div>
+                </div>
+            {% endfor %}
+        </dl>
+
+        <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="user-directory">
+            {{ heading.section('user-directory', 'User directory', 'fa-list', 'green', 'Search by username or email. Select a row to view or manage an account.') }}
+
+            <form method="get" action="{{ path('app_admin_users') }}" class="d-flex flex-wrap align-items-end gap-3 px-5 pt-4" aria-label="Filter users">
+                <div>
+                    <label class="form-label" for="filter-role">Role</label>
+                    <select class="form-control" id="filter-role" name="role">
+                        <option value="">All roles</option>
+                        {% for label, value in roleChoices %}
+                            <option value="{{ value }}"{% if filters.role == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <div>
                     <label class="form-label" for="filter-status">Status</label>
                     <select class="form-control" id="filter-status" name="status">
@@ -28,10 +63,25 @@
                         {% endfor %}
                     </select>
                 </div>
-            <button type="submit" class="btn btn-solid theme-primary">Filter</button>
-            <a class="btn btn-outline theme-secondary" href="{{ path('app_admin_users') }}">Clear</a>
-        </form>
+                <div>
+                    <label class="form-label" for="filter-email">Email</label>
+                    <select class="form-control" id="filter-email" name="email">
+                        <option value="">All emails</option>
+                        {% for value, label in {verified: 'Verified', unverified: 'Unverified'} %}
+                            <option value="{{ value }}"{% if filters.email == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-solid theme-success">Filter</button>
+                <a class="btn btn-outline theme-secondary" href="{{ path('app_admin_users') }}">Clear</a>
+            </form>
 
-        <twig:Admin:RecordsDataTable id="users-table" datatable="{{ datatable }}" />
+            <twig:Admin:RecordsDataTable
+                id="users-table"
+                datatable="{{ datatable }}"
+                createLabel="Create account"
+                createUrl="{{ is_granted('USER_CREATE') ? path('app_admin_user_create') : null }}"
+            />
+        </section>
     </div>
 {% endblock %}

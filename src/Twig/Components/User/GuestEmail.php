@@ -37,7 +37,7 @@ final class GuestEmail
     ) {
     }
 
-    /** @return array{valid: bool, message: string}|null */
+    /** @return array{valid: ?bool, message: string}|null */
     public function getEmailStatus(): ?array
     {
         $email = trim($this->email);
@@ -53,7 +53,12 @@ final class GuestEmail
             return ['valid' => false, 'message' => 'Enter your guest’s email address.'];
         }
 
-        return $this->lookup->allRegistered([$email])
+        $registered = $this->lookup->allRegistered([$email]);
+        if ($registered === null) {
+            return ['valid' => null, 'message' => 'Email verification is temporarily unavailable.'];
+        }
+
+        return $registered
             ? ['valid' => true, 'message' => 'Registered user']
             : ['valid' => false, 'message' => 'No registered user found'];
     }

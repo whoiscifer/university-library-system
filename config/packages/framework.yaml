@@ -7,7 +7,7 @@ framework:
         email_verification:
             policy: fixed_window
             limit: 1
-            interval: '1 minute'
+            interval: '30 seconds'
 
     #esi: true
     #fragments: true

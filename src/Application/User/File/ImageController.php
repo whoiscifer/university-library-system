@@ -6,17 +6,18 @@ namespace App\Application\User\File;
 
 use App\Entity\File;
 use App\File\FileStoreFactory;
-use App\File\Image\ImageCropper;
+use App\File\Image\FileImage;
 use App\File\Image\ImageFormat;
-use App\File\Image\ImageFormatConverter;
-use App\File\Image\ImageLoader;
-use App\File\Image\ImageResizer;
-use App\File\Image\ImageScaler;
-use App\File\Image\NoOpImageProcessor;
+use App\File\Image\ImageProcessingException;
+use App\File\Image\Processor\ImageCropper;
+use App\File\Image\Processor\ImageFormatConverter;
+use App\File\Image\Processor\ImageResizer;
+use App\File\Image\Processor\ImageScaler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -24,14 +25,16 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ImageController extends AbstractController
 {
     public function __construct(
-        private readonly ImageLoader      $imageLoader,
         private readonly FileStoreFactory $filestores,
         private readonly Filesystem       $filesystem
     )
     {
     }
 
-    #[Route('/{id}')]
+    /**
+     * @throws ImageProcessingException
+     */
+    #[Route('/{id}', name: 'app_image')]
     public function processImage(File $file, #[MapQueryString] ImageProcessQuery $query): Response
     {
         $filestore = $this->filestores->getSupported($file->path);
@@ -49,28 +52,26 @@ final class ImageController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $processor = new NoOpImageProcessor();
+        $image = new FileImage($imagePath, $format);
         if ($query->scale != null) {
-            $processor = new ImageScaler($query->scale, inner: $processor);
+            $image = new ImageScaler($image, $query->scale);
         }
         if (($dimension = $query->getWidthHeight()) != null) {
-            $processor = new ImageResizer($dimension['width'], $dimension['height'], inner: $processor);
+            $image = new ImageResizer($image, $dimension['width'], $dimension['height']);
         }
         if (($crop = $query->getCropping()) != null) {
-            $processor = new ImageCropper($crop['x'], $crop['y'], $crop['width'], $crop['height'], inner: $processor);
+            $image = new ImageCropper($image, $crop['x'], $crop['y'], $crop['width'], $crop['height']);
         }
         if ($query->format != null) {
-            $processor = new ImageFormatConverter($query->format, $query->quality, inner: $processor);
+            $image = new ImageFormatConverter($image, $query->format, $query->quality);
         }
 
-        $image = $this->imageLoader->Load($imagePath, $format);
-        $image = $processor->Apply($image);
-
         $tmpPath = $this->filesystem->tempnam('/tmp', 'prefix_');
-        $this->imageLoader->Save($image, $tmpPath, $query->format ?? $format);
+        $image->save($tmpPath);
 
         $response = new BinaryFileResponse($tmpPath, 200);
-        $response->headers->set('Content-Disposition', "inline; filename=\"$file->filename\"");
+        $response->headers->set('Content-Type', $file->mimetype ?: 'application/octet-stream');
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $file->filename);
         return $response;
     }
 }

@@ -26,19 +26,19 @@ class Work
     public ?int $id;
 
     #[ORM\Column(nullable: true)]
-    public ?string $disambiguation;
+    public ?string $disambiguation = null;
 
     #[ORM\ManyToOne(targetEntity: WorkType::class, inversedBy: 'works')]
     #[ORM\JoinColumn(name: 'type_id', referencedColumnName: 'id', nullable: true)]
-    public ?WorkType $type;
+    public ?WorkType $type = null;
 
     #[ORM\ManyToOne(targetEntity: Language::class, inversedBy: 'works')]
     #[ORM\JoinColumn(name: 'language_id', referencedColumnName: 'id', nullable: true)]
-    public ?Language $language;
+    public ?Language $language = null;
 
     #[ORM\ManyToOne(targetEntity: Series::class, inversedBy: 'works')]
     #[ORM\JoinColumn(name: 'part_of_series_id', referencedColumnName: 'id', nullable: true)]
-    public ?Series $partOfSeries;
+    public ?Series $partOfSeries = null;
 
     #[ORM\OneToOne(targetEntity: AliasSet::class, cascade: ['persist'], orphanRemoval: true)]
     #[ORM\JoinColumn(name: 'alias_set_id', referencedColumnName: 'id', nullable: false)]

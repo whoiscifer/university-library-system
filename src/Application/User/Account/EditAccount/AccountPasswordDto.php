@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 #[AsFormType]
 final class AccountPasswordDto extends ChangePasswordDto
 {
-    #[FormField(PasswordType::class, ['attr' => ['autocomplete' => 'current-password']])]
+    #[FormField(PasswordType::class, ['empty_data' => '', 'attr' => ['autocomplete' => 'current-password']])]
     #[NotBlank]
     #[UserPassword]
     public string $currentPassword = '';

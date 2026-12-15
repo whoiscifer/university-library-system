@@ -42,6 +42,8 @@ return [
     '@zxcvbn-ts/language-common' => ['version' => '4.1.3'],
     '@zxcvbn-ts/language-en' => ['version' => '4.1.1'],
     'app' => ['path' => './assets/app.js', 'entrypoint' => true],
+    'admin_book_creation' => ['path' => './assets/admin-book-creation.js', 'entrypoint' => true],
+    'admin_edition' => ['path' => './assets/admin-edition.js', 'entrypoint' => true],
     'bootstrap' => ['version' => '6.0.0-alpha.2'],
     'bootstrap/dist/css/bootstrap.min.css' => ['version' => '6.0.0-alpha.2', 'type' => 'css'],
     'datatables.net' => ['version' => '3.1.6'],

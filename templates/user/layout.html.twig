@@ -21,6 +21,9 @@
                             </svg>
                             Cart
                         </a>
+                        {% if is_granted('IS_AUTHENTICATED_FULLY') and is_granted('ADMIN_AREA_ACCESS') %}
+                            <a class="btn-outline btn-sm theme-success text-nowrap" href="{{ path('app_admin_home') }}">Back to admin</a>
+                        {% endif %}
                         <twig:User:Header:Account/>
                     </div>
                     <div class="col-12 md:col-5 lg:col-6 md:order-2">

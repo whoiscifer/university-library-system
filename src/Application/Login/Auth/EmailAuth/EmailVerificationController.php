@@ -52,6 +52,7 @@ final class EmailVerificationController extends AbstractController
         return $this->render('user/profile.html.twig', [
             'user' => $user,
             'emailForm' => $form,
+            'resendDelay' => $this->accountEmail->resendDelay($user),
         ]);
     }
 
@@ -88,7 +89,7 @@ final class EmailVerificationController extends AbstractController
             if ($this->accountEmail->sendVerificationLink($user)) {
                 $this->addFlash('account_email', 'Verification link sent. Check your email.');
             } else {
-                $this->addFlash('account_email_error', 'Please wait a minute before requesting another verification link.');
+                $this->addFlash('account_email_error', 'Please wait 30 seconds before requesting another verification link.');
             }
         } catch (TransportExceptionInterface) {
             $this->addFlash('account_email_error', 'The verification email could not be sent. Request a new link from your profile.');

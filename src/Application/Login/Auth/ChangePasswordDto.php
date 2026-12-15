@@ -25,6 +25,7 @@ class ChangePasswordDto extends AbstractType
         ],
         'first_options' => [
             'label' => 'New password',
+            'help' => AuthAssert\Password::HINT,
         ],
         'second_options' => [
             'label' => 'Repeat Password',
@@ -34,5 +35,8 @@ class ChangePasswordDto extends AbstractType
     ])]
     #[Assert\NotBlank(message: 'Please enter a password')]
     #[AuthAssert\Password]
-    public string $plainPassword = '';
+    public string $plainPassword = '' {
+        // An empty repeated field is submitted as null.
+        set(?string $value) => $value ?? '';
+    }
 }

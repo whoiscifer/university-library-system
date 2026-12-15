@@ -27,6 +27,7 @@ security:
             provider: app_user_provider
             user_checker: App\Application\User\Account\AccountController
             user_checker_on_refresh: true
+            access_denied_handler: App\Security\AdminAreaDeniedHandler
 
             form_login:
                 login_path: app_login

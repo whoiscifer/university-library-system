@@ -20,7 +20,7 @@ class Alias
 
     #[ORM\ManyToOne(targetEntity: Language::class, inversedBy: 'aliases')]
     #[ORM\JoinColumn(name: 'language_id', referencedColumnName: 'id', nullable: true)]
-    public ?Language $language;
+    public ?Language $language = null;
 
     #[ORM\ManyToOne(targetEntity: AliasSet::class, inversedBy: 'aliases')]
     #[ORM\JoinColumn(name: 'set_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]

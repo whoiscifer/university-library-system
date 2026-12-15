@@ -1,0 +1,39 @@
+<div {{ attributes }}>
+    <button type="button" class="btn-outline btn-sm theme-success" data-bs-toggle="dialog" data-bs-target="#borrowing-history-dialog"
+            aria-haspopup="dialog" aria-controls="borrowing-history-dialog">Borrowing history</button>
+
+    <dialog class="dialog dialog-lg dialog-scrollable" id="borrowing-history-dialog" aria-labelledby="borrowing-history-title">
+        <div class="dialog-header">
+            <h2 class="dialog-title fs-2xl" id="borrowing-history-title">My Borrowing History</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body" tabindex="0">
+            {% if books is null %}
+                <p class="fg-2 mb-0">Your borrowing history is unavailable right now. Please try again later.</p>
+            {% elseif books is empty %}
+                <p class="fg-2 mb-0">No returned books yet.</p>
+            {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for book in books %}
+                        <li class="d-flex align-items-start gap-3 border-top py-3">
+                            <div class="flex-shrink-0" style="width: 3.5rem">
+                                <twig:User:BookCover image="{{ book.cover }}" />
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <h3 class="fs-md fw-semibold text-break mb-0">{{ book.title }}</h3>
+                                    <span class="badge-subtle theme-inverse rounded-pill">Returned</span>
+                                </div>
+                                <p class="small fg-2 d-flex flex-wrap gap-3 mb-0">
+                                    <span>Borrowed {{ book.borrowedAt|date('d M Y') }}</span>
+                                    <span>Due {{ book.dueAt|date('d M Y') }}</span>
+                                    <span>Returned {{ book.returnedAt|date('d M Y') }}</span>
+                                </p>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </dialog>
+</div>

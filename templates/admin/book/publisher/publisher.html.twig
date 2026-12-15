@@ -1,0 +1,11 @@
+{% extends '@Admin/book/_catalogue_details.html.twig' %}
+{% set recordLabel = 'Publisher' %}
+{% set listLabel = 'Publishers' %}
+{% set listRoute = 'app_admin_publishers' %}
+{% set editLabel = 'Edit publisher' %}
+{% set editRoute = 'app_admin_publisher_edit' %}
+{% set deleteRoute = 'app_admin_publisher_delete' %}
+
+{% block record_details %}
+    <div class="col-12 sm:col-6"><dt>Publisher type</dt><dd class="mb-0">{{ record.type.label ?? '—' }}</dd></div>
+{% endblock %}

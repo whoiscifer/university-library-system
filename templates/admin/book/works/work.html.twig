@@ -1,0 +1,37 @@
+{% extends '@Admin/book/_catalogue_details.html.twig' %}
+{% set recordLabel = 'Work' %}
+{% set listLabel = 'Works' %}
+{% set listRoute = 'app_admin_works' %}
+{% set editLabel = 'Edit work' %}
+{% set editRoute = 'app_admin_work_edit' %}
+{% set deleteRoute = 'app_admin_work_delete' %}
+
+{% block record_details %}
+    <div class="col-12 sm:col-6"><dt>Work type</dt><dd class="mb-0">{{ record.type.label ?? '—' }}</dd></div>
+    <div class="col-12 sm:col-6"><dt>Work language</dt><dd class="mb-0">{{ record.language.label ?? '—' }}</dd></div>
+    <div class="col-12 sm:col-6">
+        <dt>Series</dt>
+        <dd class="mb-0">
+            {% if record.partOfSeries and not record.partOfSeries.isDeleted %}
+                <a class="facility-admin-id" href="{{ path('app_admin_series', {id: record.partOfSeries.id}) }}">{{ record.partOfSeries.aliasSet.primaryAlias.name }}</a>
+            {% else %}
+                —
+            {% endif %}
+        </dd>
+    </div>
+    <div class="col-12 sm:col-6">
+        <dt>Authors</dt>
+        <dd class="mb-0">
+            {% for credit in record.authors|sort((a, b) => a.sortOrder <=> b.sortOrder) %}
+                {% set name = credit.name ?: credit.author.aliasSet.primaryAlias.name %}
+                {% if credit.author.isDeleted %}
+                    {{ name }}
+                {% else %}
+                    <a class="facility-admin-id" href="{{ path('app_admin_author', {id: credit.author.id}) }}">{{ name }}</a>
+                {% endif %}{% if not loop.last %}, {% endif %}
+            {% else %}
+                —
+            {% endfor %}
+        </dd>
+    </div>
+{% endblock %}

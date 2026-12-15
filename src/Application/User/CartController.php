@@ -5,28 +5,31 @@ declare(strict_types=1);
 namespace App\Application\User;
 
 use App\Application\User\Cart\CartCheckoutFacade;
-use App\Application\Admin\Borrow\Service\BorrowService;
-use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
 use App\Entity\User;
-use App\Repository\BorrowRepository;
 use DateTimeImmutable;
+use DateTimeZone;
 use DomainException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 #[Route('/cart')]
 final class CartController extends AbstractController
 {
     #[Route('', name: 'app_cart', methods: ['GET'])]
     public function index(
+        Request $request,
         CartItems $cart,
         Catalogue $catalogue,
         CatalogueCovers $coverProvider,
-        BorrowRepository $borrows,
-        BorrowService $borrowService,
+        HttpClientInterface $httpClient,
+        #[Autowire(env: 'API_KEY')] string $apiKey,
         #[CurrentUser] ?User $member,
     ): Response
     {
@@ -48,30 +51,21 @@ final class CartController extends AbstractController
             }
         }
 
-        $activeBorrowCount = 0;
-        $borrowLimit = 0;
+        $borrowData = $member instanceof User && array_intersect([User::ROLE_STUDENT, User::ROLE_LECTURER], $member->getRoles()) !== []
+            ? $this->requestBorrowSummary($member, $request, $httpClient, $apiKey)
+            : null;
+        $activeBorrowCount = $borrowData['activeBorrowCount'] ?? 0;
+        $borrowLimit = $borrowData['maxBorrowLimit'] ?? 0;
         $availableBorrowSlots = 0;
-        $hasActiveOverdue = false;
-        $hasUnpaidLateFee = false;
-        $unpaidLateFee = '0.00';
-        $now = new DateTimeImmutable();
+        $hasActiveOverdue = $borrowData['hasActiveOverdue'] ?? false;
+        $hasUnpaidLateFee = $borrowData !== null && (float) $borrowData['totalUnpaidLateFee'] > 0;
+        $unpaidLateFee = $borrowData['totalUnpaidLateFee'] ?? '0.00';
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $hasValidLibraryCard = $member instanceof User && $member->libraryCard !== null && $member->libraryCard->isValidAt($now);
         $canBorrowBooks = $member instanceof User
             && array_intersect([User::ROLE_STUDENT, User::ROLE_LECTURER], $member->getRoles()) !== [];
 
-        if ($member instanceof User && $canBorrowBooks) {
-            $activeBorrows = $borrows->findActiveByUser($member);
-            $activeBorrowCount = count($activeBorrows);
-            foreach ($activeBorrows as $activeBorrow) {
-                if ($activeBorrow->isOverdue($now)) {
-                    $hasActiveOverdue = true;
-                    break;
-                }
-            }
-
-            $borrowLimit = $borrowService->getMaxBorrowLimit($member);
-            $unpaidLateFee = $borrowService->getTotalUnpaidLateFeeForUser($member, $now);
-            $hasUnpaidLateFee = LateFeeCalculator::toCents($unpaidLateFee) > 0;
+        if ($member instanceof User && $canBorrowBooks && $borrowData !== null) {
             $availableBorrowSlots = !$hasValidLibraryCard || $hasActiveOverdue || $hasUnpaidLateFee
                 ? 0
                 : max(0, $borrowLimit - $activeBorrowCount);
@@ -79,11 +73,14 @@ final class CartController extends AbstractController
 
         $hasUnavailableCopy = array_any($books, static fn (array $book): bool => $book['availableCopies'] < 1);
         $canCheckout = $member instanceof User
-            && !$hasActiveOverdue
+            && $canBorrowBooks
             && $hasValidLibraryCard
-            && LateFeeCalculator::toCents($unpaidLateFee) === 0
             && !$hasUnavailableCopy
-            && count($books) <= $availableBorrowSlots;
+            && ($borrowData === null || (
+                !$hasActiveOverdue
+                && !$hasUnpaidLateFee
+                && count($books) <= $availableBorrowSlots
+            ));
 
         return $this->render('user/cart.html.twig', [
             'books' => $books,
@@ -98,7 +95,105 @@ final class CartController extends AbstractController
             'hasUnavailableCopy' => $hasUnavailableCopy,
             'canBorrowBooks' => $canBorrowBooks,
             'canCheckout' => $canCheckout,
+            'borrowServiceUnavailable' => $member instanceof User && $canBorrowBooks && $borrowData === null,
         ]);
+    }
+
+    /** @return array{activeBorrowCount: int, maxBorrowLimit: int, totalUnpaidLateFee: string, hasActiveOverdue: bool}|null */
+    private function requestBorrowSummary(
+        User $member,
+        Request $request,
+        HttpClientInterface $httpClient,
+        string $apiKey,
+    ): ?array
+    {
+        $requestId = bin2hex(random_bytes(16));
+        $headers = [
+            'Accept' => 'application/json',
+            'X-Request-ID' => $requestId,
+            'Authorization' => 'Bearer '.$apiKey,
+        ];
+
+        if ($member->id !== null) {
+            $borrowData = $this->fetchBorrowSummary(
+                $httpClient,
+                'http://php/api/borrows/user/'.$member->id,
+                $headers,
+                $requestId,
+            );
+            if ($borrowData !== null) {
+                return $borrowData;
+            }
+        }
+
+        // Keep checkout available if the internal API key request cannot be completed.
+        $requestId = bin2hex(random_bytes(16));
+        $headers['X-Request-ID'] = $requestId;
+        unset($headers['Authorization']);
+        if ($request->hasSession()) {
+            $session = $request->getSession();
+            $sessionCookieName = $session->getName();
+            $sessionCookie = $request->cookies->get($sessionCookieName);
+            if (is_string($sessionCookie) && $sessionCookie !== '') {
+                $headers['Cookie'] = $sessionCookieName.'='.$sessionCookie;
+            }
+            // Release the session lock before the internal HTTP request reads this session.
+            $session->save();
+        }
+
+        return $this->fetchBorrowSummary($httpClient, 'http://php/api/borrows/me', $headers, $requestId);
+    }
+
+    /** @param array<string, string> $headers
+     *  @return array{activeBorrowCount: int, maxBorrowLimit: int, totalUnpaidLateFee: string, hasActiveOverdue: bool}|null
+     */
+    private function fetchBorrowSummary(
+        HttpClientInterface $httpClient,
+        string $url,
+        array $headers,
+        string $requestId,
+    ): ?array {
+        try {
+            $response = $httpClient->request('GET', $url, [
+                'headers' => $headers,
+                'timeout' => 2,
+                'max_redirects' => 0,
+            ]);
+
+            if ($response->getStatusCode() !== Response::HTTP_OK) {
+                return null;
+            }
+
+            $data = $response->toArray(false);
+        } catch (ExceptionInterface) {
+            return null;
+        }
+
+        if (($data['status'] ?? null) !== 'S'
+            || ($data['requestID'] ?? null) !== $requestId
+            || !is_string($data['timeStamp'] ?? null)
+            || !is_array($data['userDetails'] ?? null)
+        ) {
+            return null;
+        }
+
+        $userDetails = $data['userDetails'];
+        $activeBorrowCount = filter_var($userDetails['activeBorrowCount'] ?? null, FILTER_VALIDATE_INT);
+        $maxBorrowLimit = filter_var($userDetails['maxBorrowLimit'] ?? null, FILTER_VALIDATE_INT);
+        $totalUnpaidLateFee = $userDetails['totalUnpaidLateFee'] ?? null;
+        $borrows = $userDetails['borrows'] ?? null;
+        if ($activeBorrowCount === false || $maxBorrowLimit === false || !is_string($totalUnpaidLateFee) || !is_numeric($totalUnpaidLateFee) || !is_array($borrows)) {
+            return null;
+        }
+
+        return [
+            'activeBorrowCount' => $activeBorrowCount,
+            'maxBorrowLimit' => $maxBorrowLimit,
+            'totalUnpaidLateFee' => $totalUnpaidLateFee,
+            'hasActiveOverdue' => array_any($borrows, static fn (mixed $borrow): bool =>
+                is_array($borrow) && ($borrow['status'] ?? null) === 'overdue'
+            ),
+        ];
     }
 
     #[Route('/{id}/{action}', name: 'app_cart_update', requirements: ['id' => '\d+', 'action' => 'add|remove'], methods: ['POST'])]

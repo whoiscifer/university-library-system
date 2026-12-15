@@ -1,0 +1,39 @@
+{% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
+
+{% block title %}{{ pageTitle }} · ULibrary{% endblock %}
+
+{% block content %}
+    <div class="admin-facilities">
+        {% for message in app.flashes('catalogue_success') %}
+            <p class="alert theme-success" role="status">{{ message }}</p>
+        {% endfor %}
+        <nav class="d-flex align-items-center gap-2 fg-2 small mb-3" aria-label="Breadcrumb">
+            <a href="{{ path('app_admin_home') }}" class="fg-2">Administration</a>
+            <span aria-hidden="true">›</span>
+            <a href="{{ path('app_admin_books') }}" class="fg-2">Books</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">{{ pageTitle }}</span>
+        </nav>
+
+        <header class="facility-admin-hero rounded-4 border p-4 lg:p-5 d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+            <div class="facility-admin-intro d-flex align-items-center gap-3">
+                <span class="facility-admin-icon facility-admin-form-hero-icon facility-admin-icon-green" aria-hidden="true">
+                    <i class="fa-solid {{ icon }}"></i>
+                </span>
+                <div>
+                    <h1 class="facility-admin-title mb-1">{{ pageTitle }}</h1>
+                    <p class="mb-0">{{ description }}</p>
+                </div>
+            </div>
+            <a href="{{ path(newRoute) }}" class="btn btn-solid theme-success">
+                <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>{{ addLabel }}
+            </a>
+        </header>
+
+        <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="catalogue-records">
+            {{ heading.section('catalogue-records', pageTitle, 'fa-list', 'slate', pageSubtitle) }}
+            <twig:Admin:RecordsDataTable :id="tableId" class="catalogue-table" :datatable="datatable" :onClickRecordRoute="detailsRoute" />
+        </section>
+    </div>
+{% endblock %}

@@ -39,16 +39,29 @@ final readonly class PublisherTableType implements DataTableTypeInterface
     {
         $dataTable
             ->add('id', TextColumn::class, ['propertyPath' => '[0].id', 'label' => 'ID', 'render' => [$this, 'GenerateLink']])
+            ->add('type', TextColumn::class, ['propertyPath' => '[0].type.label', 'label' => 'Type', 'field' => 'type.label', 'globalSearchable' => false])
+            ->add('image', TextColumn::class, ['label' => 'Image', 'globalSearchable' => false, 'render' => function ($_, $context) {
+                if ($context[0]->imageSet == null)
+                    return '';
+
+                foreach ($context[0]->imageSet->files as $file) {
+                    $href = $this->urlGenerator->generate('app_image', [
+                        'id' => $file->id,
+                        'dimensions' => '100',
+                    ]);
+                    return "<img src='$href' alt='{$context[0]->aliasSet->getPrimaryAlias()->name}'>";
+                }
+                return '';
+            }])
             ->add('name', TextColumn::class, ['propertyPath' => '[0].aliasSet.primary.alias.name', 'label' => 'Publisher', 'field' => 'alias.name', 'render' => function (string $value, array $context) {
                 if ($context[0]->disambiguation) {
                     return $value . ' (' . $context[0]->disambiguation . ')';
                 }
                 return $value;
             }])
-            ->add('type', TextColumn::class, ['propertyPath' => '[0].type.label', 'label' => 'Type', 'field' => 'type.label', 'globalSearchable' => false])
             ->add('editionsPublished', NumberColumn::class, ['propertyPath' => '[editionsPublished]', 'label' => 'Published Count', 'field' => 'editionsPublished', 'globalSearchable' => false])
-            ->add('updatedAt', DateTimeColumn::class, ['propertyPath' => '[0].updatedAt', 'label' => 'Last updated at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
-            ->add('createdAt', DateTimeColumn::class, ['propertyPath' => '[0].createdAt', 'label' => 'Initial entry at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
+            ->add('updatedAt', DateTimeColumn::class, ['label' => 'Updated', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
+            ->add('createdAt', DateTimeColumn::class, ['label' => 'Added', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
             ->createAdapter(GroupedByORMAdapter::class, [
                 'entity' => Publisher::class,
                 'query' => [
@@ -58,10 +71,13 @@ final readonly class PublisherTableType implements DataTableTypeInterface
                                 '(select count(edition) from App\\Entity\\Book\\Edition edition where identity(edition.publisher) = publisher) as editionsPublished'
                             )
                             ->from(Publisher::class, 'publisher')
+                            ->andWhere('publisher.deletedAt IS NULL')
                             ->leftJoin('publisher.type', 'type')
                             ->join('publisher.aliasSet', 'aliasSet')
                             ->join('aliasSet.primary', 'primary')
-                            ->join('primary.alias', 'alias');
+                            ->join('primary.alias', 'alias')
+                            ->leftJoin('publisher.imageSet', 'imageSet')
+                            ->leftJoin('imageSet.files', 'files');
                     },
                     new SearchCriteriaProvider()
                 ]

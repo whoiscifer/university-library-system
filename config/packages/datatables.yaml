@@ -10,7 +10,7 @@ datatables:
     persist_state: 'query'
 
     template_parameters:
-        className: 'table table-striped hover row-border nowrap order-column'
+        className: 'table table-striped hover row-border order-column'
         columnFilter: 'thead'
 
     # You can for example override this to "tables" to keep the translation domains separated nicely

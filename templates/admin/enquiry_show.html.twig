@@ -1,78 +1,122 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% block title %}Enquiry #{{ enquiry.id }} · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="container-fluid py-3">
-    <a href="{{ path('app_admin_enquiries') }}" class="btn btn-link text-decoration-none px-0 mb-3">&larr; Back to enquiries</a>
-    <div class="mb-4">
-        <p class="small text-body-secondary mb-1">Enquiry #{{ enquiry.id }}</p>
-        <h1 class="h2 fw-bold mb-0">{{ enquiry.subject }}</h1>
-    </div>
+    {% set statusClass = enquiry.status == 'resolved' ? 'text-bg-success' : (enquiry.status == 'in progress' ? 'text-bg-primary' : 'text-bg-warning') %}
+    <div class="admin-facilities admin-enquiries">
+        <nav class="d-flex align-items-center gap-2 fg-2 small mb-3" aria-label="Breadcrumb">
+            <a href="{{ path('app_admin_home') }}" class="fg-2">Administration</a>
+            <span aria-hidden="true">›</span>
+            <a href="{{ path('app_admin_enquiries') }}" class="fg-2">Enquiries</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">#{{ enquiry.id }}</span>
+        </nav>
 
-    {% for message in app.flashes('success') %}
-        <div class="alert alert-success" role="status">{{ message }}</div>
-    {% endfor %}
-    {% for message in app.flashes('warning') %}
-        <div class="alert alert-warning" role="alert">{{ message }}</div>
-    {% endfor %}
-
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-3 p-md-4">
-            <div class="row g-3 mb-4">
-                <div class="col-12 col-md-6"><div class="small text-body-secondary">Member</div><strong>{{ enquiry.user.username }}</strong> <span class="text-body-secondary">(#{{ enquiry.user.id }}) · {{ enquiry.user.email }}</span></div>
-                <div class="col-6 col-md-3"><div class="small text-body-secondary">Category</div><span class="badge rounded-pill text-bg-light border">{{ enquiry.category|replace({'_': ' '})|title }}</span></div>
-                <div class="col-6 col-md-3"><div class="small text-body-secondary">Submitted</div>{{ enquiry.submittedAt|date('Y-m-d H:i:s') }}</div>
-            </div>
-            <div class="mb-3"><span class="text-body-secondary me-2">Status</span>{% set statusClass = enquiry.status == 'resolved' ? 'text-bg-success' : (enquiry.status == 'in progress' ? 'text-bg-primary' : 'text-bg-warning') %}<span class="badge rounded-pill {{ statusClass }}">{{ enquiry.status|title }}</span></div>
-            <div class="bg-body-tertiary rounded-3 p-3">
-                <p class="mb-0">{{ enquiry.content|nl2br }}</p>
-            </div>
-            {% if enquiry.imageFilename %}
-                <a href="{{ path('app_user_enquiries', {enquiry_image: enquiry.id}) }}" target="_blank" rel="noopener">
-                <img class="img-fluid img-thumbnail mt-3" style="max-width: 24rem; max-height: 24rem" src="{{ path('app_user_enquiries', {enquiry_image: enquiry.id}) }}" alt="Image attached to this enquiry">
-                </a>
-            {% endif %}
-        </div>
-    </section>
-
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-3 p-md-4">
-            <h2 class="h5 fw-semibold mb-3">Update status</h2>
-            {{ form_start(statusForm, {
-                action: path('app_admin_enquiry_status', {id: enquiry.id}),
-                attr: {class: 'd-flex gap-2 align-items-end'}
-            }) }}
-                {{ form_row(statusForm.status, {row_attr: {class: 'mb-0'}}) }}
-                <button class="btn btn-primary" type="submit">Save status</button>
-            {{ form_end(statusForm) }}
-        </div>
-    </section>
-
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-3 p-md-4">
-            <h2 class="h5 fw-semibold mb-3">Conversation</h2>
-            {% for reply in enquiry.replies %}
-                <div class="border rounded-3 p-3 mb-3">
-                    <p class="mb-1">{{ reply.content|nl2br }}</p>
-                    {% if reply.imageFilename %}
-                        <a href="{{ path('app_user_enquiries', {reply_image: reply.id}) }}" target="_blank" rel="noopener">
-                            <img class="img-fluid img-thumbnail my-2" style="max-width: 24rem; max-height: 24rem" src="{{ path('app_user_enquiries', {reply_image: reply.id}) }}" alt="Image attached to this reply">
-                        </a>
-                    {% endif %}
-                    <small class="text-body-secondary">{{ reply.author.username }} · {{ reply.createdAt|date('Y-m-d H:i:s') }}</small>
+        <header class="facility-admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 rounded-4 border p-4 lg:p-5 mb-4">
+            <div class="d-flex align-items-center flex-wrap gap-3">
+                <span class="facility-admin-icon facility-admin-form-hero-icon facility-admin-icon-green" aria-hidden="true">
+                    <i class="fa-solid fa-envelope-open-text"></i>
+                </span>
+                <div class="facility-admin-intro">
+                    <span class="badge rounded-pill {{ statusClass }} mb-2">{{ enquiry.status|title }}</span>
+                    <h1 class="facility-admin-title mb-2">{{ enquiry.subject }}</h1>
+                    <p class="mb-0">Enquiry #{{ enquiry.id }} · {{ enquiry.category|replace({'_': ' '})|title }} · {{ enquiry.user.username }}</p>
                 </div>
-            {% else %}
-                <p class="text-body-secondary">No replies yet.</p>
-            {% endfor %}
+            </div>
+            <a href="{{ path('app_admin_enquiries') }}" class="btn btn-outline theme-inverse bg-white">&larr; Back to enquiries</a>
+        </header>
 
-            {{ form_start(replyForm, {action: path('app_admin_enquiry_reply', {id: enquiry.id})}) }}
-                <h3 class="h6 fw-semibold">Reply to member</h3>
-                {{ form_row(replyForm.content, {row_attr: {class: 'mb-3'}}) }}
-                {{ form_row(replyForm.image, {row_attr: {class: 'mb-3'}}) }}
-                <button class="btn btn-primary px-4" type="submit">Send reply</button>
-            {{ form_end(replyForm) }}
+        {% for message in app.flashes('success') %}
+            <p class="alert theme-success" role="status">{{ message }}</p>
+        {% endfor %}
+        {% for message in app.flashes('warning') %}
+            <p class="alert theme-warning" role="alert">{{ message }}</p>
+        {% endfor %}
+
+        <div class="row g-4 align-items-start">
+            <div class="col-12 lg:col-7 d-flex flex-column gap-4">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="enquiry-message-title">
+                    {{ heading.section('enquiry-message-title', 'Member message', 'fa-message', 'blue') }}
+                    <div class="p-3 lg:p-4">
+                        <p class="mb-0 text-break">{{ enquiry.content|nl2br }}</p>
+                        {% if enquiry.imageFilename %}
+                            <div class="border-top mt-3 pt-3">
+                                <p class="small fg-2 mb-2">Supporting image</p>
+                                <a href="{{ path('app_user_enquiries', {enquiry_image: enquiry.id}) }}" target="_blank" rel="noopener">
+                                    <img class="img-fluid img-thumbnail rounded-3" style="max-width: 24rem; max-height: 24rem" src="{{ path('app_user_enquiries', {enquiry_image: enquiry.id}) }}" alt="Image attached to this enquiry">
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="enquiry-conversation-title">
+                    {{ heading.section('enquiry-conversation-title', 'Conversation', 'fa-comments', 'green', 'Replies between the member and library staff.') }}
+                    <div class="p-3 lg:p-4">
+                        {% for reply in enquiry.replies %}
+                            <article class="border rounded-3 p-3 mb-3">
+                                <p class="mb-2 text-break">{{ reply.content|nl2br }}</p>
+                                {% if reply.imageFilename %}
+                                    <a href="{{ path('app_user_enquiries', {reply_image: reply.id}) }}" target="_blank" rel="noopener" class="d-inline-block mb-2">
+                                        <img class="img-fluid img-thumbnail rounded-3" style="max-width: 24rem; max-height: 24rem" src="{{ path('app_user_enquiries', {reply_image: reply.id}) }}" alt="Image attached to this reply">
+                                    </a>
+                                {% endif %}
+                                <div class="small fg-2">{{ reply.author.username }} · {{ reply.createdAt|date('Y-m-d H:i:s') }}</div>
+                            </article>
+                        {% else %}
+                            <p class="fg-2 mb-0">No replies yet.</p>
+                        {% endfor %}
+
+                        <div class="border-top mt-4 pt-4">
+                            <h3 class="h6 fw-semibold mb-3">Reply to member</h3>
+                            {{ form_start(replyForm, {action: path('app_admin_enquiry_reply', {id: enquiry.id})}) }}
+                                {{ form_row(replyForm.content, {row_attr: {class: 'mb-3'}}) }}
+                                {{ form_row(replyForm.image, {row_attr: {class: 'mb-3'}}) }}
+                                <button class="btn btn-solid theme-success px-4" type="submit"><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Send reply</button>
+                            {{ form_end(replyForm) }}
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="col-12 lg:col-5 d-flex flex-column gap-4">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="enquiry-member-title">
+                    {{ heading.section('enquiry-member-title', 'Member', 'fa-user', 'green') }}
+                    <div class="p-3 lg:p-4">
+                        <p class="fw-semibold text-break mb-1">{{ enquiry.user.username }} <span class="small fg-2">(#{{ enquiry.user.id }})</span></p>
+                        <p class="fg-2 text-break mb-0">{{ enquiry.user.email }}</p>
+                    </div>
+                </section>
+
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="enquiry-details-title">
+                    {{ heading.section('enquiry-details-title', 'Enquiry details', 'fa-circle-info', 'slate') }}
+                    <dl class="mb-0 p-3 lg:p-4">
+                        <div class="pb-3">
+                            <dt class="small fw-normal fg-2 mb-1">Category</dt>
+                            <dd class="mb-0"><span class="badge rounded-pill text-bg-light border">{{ enquiry.category|replace({'_': ' '})|title }}</span></dd>
+                        </div>
+                        <div class="border-top pt-3">
+                            <dt class="small fw-normal fg-2 mb-1">Submitted</dt>
+                            <dd class="mb-0">{{ enquiry.submittedAt|date('Y-m-d H:i:s') }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="enquiry-status-title">
+                    {{ heading.section('enquiry-status-title', 'Update status', 'fa-list-check', 'blue') }}
+                    <div class="p-3 lg:p-4">
+                        {{ form_start(statusForm, {
+                            action: path('app_admin_enquiry_status', {id: enquiry.id}),
+                            attr: {class: 'd-flex flex-column gap-3'}
+                        }) }}
+                            {{ form_row(statusForm.status, {row_attr: {class: 'mb-0'}}) }}
+                            <button class="btn btn-solid theme-success align-self-start" type="submit">Save status</button>
+                        {{ form_end(statusForm) }}
+                    </div>
+                </section>
+            </aside>
         </div>
-    </section>
-    </div>
+        </div>
 {% endblock %}

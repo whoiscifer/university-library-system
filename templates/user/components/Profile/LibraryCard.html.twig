@@ -3,39 +3,43 @@
     {% set latestRenewal = card.renewals|last %}
     {% set holder = card.cardHolderName|trim %}
 
-    <div class="rounded-4 bg-black bg-gradient fg-white p-4 shadow-sm">
-        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-4">
-            <div>
-                <p class="library-wordmark fs-2xl fw-bold lh-1 mb-1">ULibrary</p>
-                <p class="small fg-white fg-opacity-80 mb-0">TAR UMT Library</p>
+    <article class="rounded-4 border border-subtle-success bg-body-tertiary shadow-sm overflow-hidden" aria-label="Library membership card">
+        <div class="bg-success" style="height: .35rem" aria-hidden="true"></div>
+        <div class="p-4 p-md-5">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+                <div>
+                    <p class="library-wordmark fs-2xl fw-bold lh-1 fg-emphasis-success mb-1">ULibrary</p>
+                    <p class="small fg-2 mb-0">TAR UMT Library</p>
+                </div>
+                <span class="badge-subtle theme-success rounded-pill">Library membership</span>
             </div>
-            <span class="badge-subtle theme-inverse rounded-pill">Membership</span>
+
+            <section class="rounded-3 border bg-white p-3 p-md-4 mb-4" aria-label="Card holder">
+                <p class="small fg-2 mb-1">Card holder</p>
+                <p class="fs-xl fw-semibold text-break mb-0">{{ holder != '' ? holder : user.username }}</p>
+            </section>
+
+            <dl class="row g-3 mb-0">
+                <div class="col-6">
+                    <dt class="small fg-2 fw-normal">Member ID</dt>
+                    <dd class="fw-semibold fg-emphasis-success mb-0">#{{ user.id }}</dd>
+                </div>
+                <div class="col-6">
+                    <dt class="small fg-2 fw-normal">Valid until</dt>
+                    <dd class="fw-semibold mb-0">
+                        {% if latestRenewal %}
+                            <time datetime="{{ latestRenewal.expiresAt|date('Y-m-d', 'Asia/Kuala_Lumpur') }}">{{ latestRenewal.expiresAt|date('d M Y', 'Asia/Kuala_Lumpur') }}</time>
+                        {% else %}
+                            No renewal record
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
         </div>
-
-        <dl class="mb-4">
-            <dt class="small fw-normal fg-white fg-opacity-80">Card holder</dt>
-            <dd class="fs-xl fw-semibold text-break mb-0">{{ holder != '' ? holder : user.username }}</dd>
-        </dl>
-
-        <dl class="row g-3 pt-3 border-top border-subtle-secondary mb-0">
-            <div class="col-6">
-                <dt class="small fw-normal fg-white fg-opacity-80">Member ID</dt>
-                <dd class="fw-semibold mb-0">#{{ user.id }}</dd>
-            </div>
-            <div class="col-6">
-                <dt class="small fw-normal fg-white fg-opacity-80">Valid until</dt>
-                <dd class="fw-semibold mb-0">
-                    {% if latestRenewal %}
-                        <time datetime="{{ latestRenewal.expiresAt|date('Y-m-d') }}">{{ latestRenewal.expiresAt|date('d M Y') }}</time>
-                    {% else %}
-                        No renewal record
-                    {% endif %}
-                </dd>
-            </div>
-        </dl>
-    </div>
+    </article>
 {% else %}
-    <div class="rounded-4 border bg-1 p-4">
-        <p class="fw-semibold mb-0">You don't have a library card yet.</p>
-    </div>
+    <section class="rounded-4 border border-subtle-success bg-body-tertiary p-4" aria-label="Library card status">
+        <p class="fw-semibold mb-1">No library card registered</p>
+        <p class="small fg-2 mb-0">Visit the library counter to register your card.</p>
+    </section>
 {% endif %}

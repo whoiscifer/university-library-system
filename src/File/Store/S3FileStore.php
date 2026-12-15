@@ -35,7 +35,7 @@ final readonly class S3FileStore implements FileStore
      */
     private static function GetParts(string $identifier): array
     {
-        return ltrim($identifier, 's3:')
+        return substr($identifier, strlen('s3:'))
                 |> (fn($s) => explode(':', $s, 2))
                 |> (fn($a) => ['key' => $a[0], 'objectUrl' => $a[1]]);
     }

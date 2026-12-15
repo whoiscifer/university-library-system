@@ -17,12 +17,17 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
 final class Password extends Assert\Compound
 {
+    private const int MIN_LENGTH = 15;
+
+    /** Shown under the new password fields, so keep it in step with the rules below. */
+    public const string HINT = 'Use at least '.self::MIN_LENGTH.' characters. Avoid common or easily guessed passwords.';
+
     #[Override]
     protected function getConstraints(array $options): array
     {
         return [
             new Assert\Length(
-                min: 15,
+                min: self::MIN_LENGTH,
                 max: 4096,
                 // max length allowed by Symfony for security reasons
                 minMessage: 'Your password should be at least {{ limit }} characters',

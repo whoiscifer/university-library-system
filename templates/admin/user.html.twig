@@ -1,67 +1,95 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% block title %}{{ user.username }} · Users{% endblock %}
 
 {% block content %}
-    <div class="container px-0">
-        <a href="{{ path('app_admin_users') }}" class="d-inline-block text-sm mb-3 text-decoration-none">← Back to users</a>
-        <h1 class="border-bottom pb-4 mb-4 text-break">{{ user.username }}</h1>
+    {% set blocked = user.deletedAt is not null %}
+    <div class="admin-facilities facility-admin-detail-page">
+        <a href="{{ path('app_admin_users') }}" class="facility-admin-id d-inline-flex align-items-center gap-2 small mb-3">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back to users
+        </a>
+
+        <header class="facility-admin-hero d-flex justify-content-between align-items-center flex-wrap gap-4 rounded-4 border p-4 lg:p-5 mb-4">
+            <div class="facility-admin-intro">
+                <span class="facility-admin-status{{ blocked ? '' : ' facility-admin-status-active' }} mb-2" id="user-status">{{ blocked ? 'Blocked' : 'Active' }}</span>
+                <h1 class="facility-admin-title mb-0 text-break">{{ user.username }}</h1>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% if is_granted('USER_EDIT', user) %}
+                    <a class="btn btn-solid theme-success" href="{{ path('app_admin_user_edit', {id: user.id}) }}">
+                        <i class="fa-solid fa-pen me-2" aria-hidden="true"></i>Edit account
+                    </a>
+                {% endif %}
+                {% if is_granted('USER_CHANGE_ROLE', user) %}
+                    <a class="btn btn-outline theme-success bg-white" href="{{ path('app_admin_user_role', {id: user.id}) }}">
+                        <i class="fa-solid fa-user-gear me-2" aria-hidden="true"></i>Change role
+                    </a>
+                {% endif %}
+                {% if is_granted('USER_BLOCK', user) %}
+                    <twig:PostLink href="{{ path('app_admin_user_block', {id: user.id}) }}" csrfTokenId="{{ 'block_user_' ~ user.id }}"
+                        confirm="Block this account? Its borrowing, booking, and library card history will be retained."
+                        class="btn btn-outline theme-danger bg-white"><i class="fa-solid fa-user-lock me-2" aria-hidden="true"></i>Block account</twig:PostLink>
+                {% endif %}
+                {% if is_granted('USER_RESTORE', user) %}
+                    <twig:PostLink href="{{ path('app_admin_user_restore', {id: user.id}) }}" csrfTokenId="{{ 'restore_user_' ~ user.id }}"
+                        class="btn btn-solid theme-success"><i class="fa-solid fa-rotate-left me-2" aria-hidden="true"></i>Restore account</twig:PostLink>
+                {% endif %}
+            </div>
+        </header>
 
         {% for message in app.flashes('user_management') %}
-            <p class="alert alert-success" role="status">{{ message }}</p>
+            <p class="alert theme-success" role="status">{{ message }}</p>
         {% endfor %}
         {% for message in app.flashes('user_management_error') %}
-            <p class="alert alert-warning" role="status">{{ message }}</p>
+            <p class="alert theme-warning" role="status">{{ message }}</p>
         {% endfor %}
-        <div class="d-flex flex-wrap gap-2 mb-4">
-            {% if is_granted('USER_EDIT', user) %}
-                <a class="btn btn-outline-primary" href="{{ path('app_admin_user_edit', {id: user.id}) }}">Edit account</a>
-            {% endif %}
-            {% if is_granted('USER_CHANGE_ROLE', user) %}
-                <a class="btn btn-outline-primary" href="{{ path('app_admin_user_role', {id: user.id}) }}">Change role</a>
-            {% endif %}
-            {% if is_granted('USER_BLOCK', user) %}
-                <twig:PostLink href="{{ path('app_admin_user_block', {id: user.id}) }}" csrfTokenId="{{ 'block_user_' ~ user.id }}"
-                    confirm="Block this account? Its borrowing, booking, and library card history will be retained."
-                    class="btn btn-outline-danger">Block account</twig:PostLink>
-            {% endif %}
-            {% if is_granted('USER_RESTORE', user) %}
-                <twig:PostLink href="{{ path('app_admin_user_restore', {id: user.id}) }}" csrfTokenId="{{ 'restore_user_' ~ user.id }}"
-                    class="btn btn-outline-primary">Restore account</twig:PostLink>
-            {% endif %}
-        </div>
 
-        <section class="border rounded-3 bg-1 p-4" aria-labelledby="user-details">
-            <h2 id="user-details" class="h4 mb-3">User details</h2>
-            <dl class="mb-0">
-                <div class="border-top py-3">
-                    <dt class="text-sm fw-normal opacity-75">User ID</dt>
-                    <dd class="mb-0" id="user-id">{{ user.id }}</dd>
-                </div>
-                <div class="border-top py-3">
-                    <dt class="text-sm fw-normal opacity-75">Email</dt>
-                    <dd class="mb-0 text-break" id="user-email">
-                        {{ user.email }}
-                        <span class="badge border text-body">{{ user.emailVerified ? 'Verified' : 'Unverified' }}</span>
-                    </dd>
-                </div>
-                <div class="border-top py-3">
-                    <dt class="text-sm fw-normal opacity-75">Roles</dt>
-                    <dd class="mb-0 text-break" id="user-roles">{{ user.getRoles()|join(', ') }}</dd>
-                </div>
-                <div class="border-top py-3">
-                    <dt class="text-sm fw-normal opacity-75">Status</dt>
-                    <dd class="mb-0" id="user-status">{{ user.deletedAt is not null ? 'Blocked' : 'Active' }}</dd>
-                </div>
-                <div class="border-top py-3">
-                    <dt class="text-sm fw-normal opacity-75">Created at</dt>
-                    <dd class="mb-0">{{ user.createdAt|date('Y-m-d H:i:s') }}</dd>
-                </div>
-                <div class="border-top pt-3">
-                    <dt class="text-sm fw-normal opacity-75">Last updated at</dt>
-                    <dd class="mb-0">{{ user.updatedAt|date('Y-m-d H:i:s') }}</dd>
-                </div>
-            </dl>
-        </section>
+        <div class="row g-4 align-items-start">
+            <div class="col-12 lg:col-7">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="user-details">
+                    {{ heading.section('user-details', 'Account details', 'fa-id-badge', 'green') }}
+                    <dl class="mb-0 p-3 lg:p-4">
+                        <div class="pb-3">
+                            <dt class="small fg-2 fw-normal">User ID</dt>
+                            <dd class="mb-0 mt-1 fw-semibold" id="user-id">{{ user.id }}</dd>
+                        </div>
+                        <div class="border-top py-3">
+                            <dt class="small fg-2 fw-normal">Email</dt>
+                            <dd class="d-flex flex-wrap align-items-center gap-2 mb-0 mt-1 fw-semibold text-break" id="user-email">
+                                {{ user.email }}
+                                <span class="facility-admin-status{{ user.emailVerified ? ' facility-admin-status-active' }}">{{ user.emailVerified ? 'Verified' : 'Unverified' }}</span>
+                            </dd>
+                        </div>
+                        <div class="border-top pt-3">
+                            <dt class="small fg-2 fw-normal">Role</dt>
+                            <dd class="mb-0 mt-1 fw-semibold text-break" id="user-roles">{{ roleNames }}</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <div class="col-12 lg:col-5">
+                <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="user-history">
+                    {{ heading.section('user-history', 'Account history', 'fa-clock-rotate-left', 'slate') }}
+                    <dl class="mb-0 p-3 lg:p-4">
+                        <div class="d-flex justify-content-between flex-wrap gap-2 pb-3">
+                            <dt class="fw-normal fg-2">Created</dt>
+                            <dd class="mb-0">{{ user.createdAt|date('d M Y H:i') }}</dd>
+                        </div>
+                        <div class="d-flex justify-content-between flex-wrap gap-2 border-top pt-3">
+                            <dt class="fw-normal fg-2">Last updated</dt>
+                            <dd class="mb-0">{{ user.updatedAt|date('d M Y H:i') }}</dd>
+                        </div>
+                        {% if blocked %}
+                            <div class="d-flex justify-content-between flex-wrap gap-2 border-top mt-3 pt-3">
+                                <dt class="fw-normal fg-2">Blocked on</dt>
+                                <dd class="mb-0">{{ user.deletedAt|date('d M Y H:i') }}</dd>
+                            </div>
+                        {% endif %}
+                    </dl>
+                </section>
+            </div>
+        </div>
     </div>
 {% endblock %}

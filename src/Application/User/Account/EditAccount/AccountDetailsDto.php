@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[AsFormType]
 class AccountDetailsDto extends AbstractType
 {
-    #[FormField(TextType::class, ['trim' => true, 'attr' => ['autocomplete' => 'username']])]
+    #[FormField(TextType::class, ['trim' => true, 'empty_data' => '', 'attr' => ['autocomplete' => 'username']])]
     #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
     public string $username = '';

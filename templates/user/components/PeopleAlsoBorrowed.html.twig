@@ -1,0 +1,16 @@
+{% set editions = this.editions %}
+
+{% if editions %}
+    <section aria-labelledby="people-also-liked">
+        <twig:User:PanelHeading id="people-also-liked">People like you also like</twig:User:PanelHeading>
+
+        <div class="catalogue-grid">
+            {% for edition in editions %}
+                <twig:User:CatalogueCard edition="{{ edition }}" coverUrl="{{ edition.coverUrl }}"
+                                         filters="{{ filters }}"
+                                         isSaved="{{ edition.saved }}" isCatalogue="{{ false }}"
+                                         page="{{ filters.page ?? 1 }}"/>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

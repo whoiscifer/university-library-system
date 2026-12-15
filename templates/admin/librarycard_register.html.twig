@@ -1,28 +1,41 @@
 {% extends '@Admin/layout.html.twig' %}
+{% import '@Admin/facility/_heading.html.twig' as heading %}
 
 {% block title %}Register library card · ULibrary{% endblock %}
 
 {% block content %}
-    <div class="container py-4">
-        <a class="btn btn-link px-0 mb-3" href="{{ path('app_admin_librarycards') }}">&larr; Back to library cards</a>
-        <h1 class="h2 mb-4">Register library card</h1>
+    <div class="admin-facilities facility-admin-form-page">
+        <nav class="d-flex align-items-center gap-2 fg-2 small mb-3" aria-label="Breadcrumb">
+            <a href="{{ path('app_admin_home') }}" class="fg-2">Administration</a>
+            <span aria-hidden="true">›</span>
+            <a href="{{ path('app_admin_librarycards') }}" class="fg-2">Library cards</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Register card</span>
+        </nav>
+
+        <header class="facility-admin-hero d-flex align-items-center flex-wrap gap-3 rounded-4 border p-4 lg:p-5 mb-4">
+            <span class="facility-admin-icon facility-admin-form-hero-icon facility-admin-icon-green" aria-hidden="true">
+                <i class="fa-solid fa-id-card"></i>
+            </span>
+            <div class="facility-admin-intro">
+                <h1 class="facility-admin-title mb-2">Register library card</h1>
+                <p class="mb-0">Create a card for a library member. It expires one month after registration.</p>
+            </div>
+        </header>
 
         {% if noUsers %}
             <div class="alert alert-info" role="status">All users already have a library card.</div>
         {% else %}
-            <div class="alert alert-info" role="status">
-                Select a user and enter their full name as shown on their university record. The card will expire one month after registration.
-            </div>
-
-            <section class="card shadow-sm">
-                <div class="card-body p-4">
+            <section class="facility-admin-panel border rounded-4 bg-white" aria-labelledby="register-library-card-title">
+                {{ heading.section('register-library-card-title', 'Card holder details', 'fa-user-plus', 'green', 'Select a user and enter their full name as shown on their university record.') }}
+                <div class="p-3 lg:p-4">
                     {{ form_start(form) }}
                         {{ form_errors(form) }}
                         {{ form_row(form.user, {row_attr: {class: 'mb-3'}}) }}
                         {{ form_row(form.cardHolderName, {row_attr: {class: 'mb-4'}}) }}
                         <div class="d-flex justify-content-end gap-2">
-                            <a class="btn btn-outline-secondary" href="{{ path('app_admin_librarycards') }}">Cancel</a>
-                            <button class="btn btn-primary" type="submit">Register card</button>
+                            <a class="btn btn-outline theme-inverse" href="{{ path('app_admin_librarycards') }}">Cancel</a>
+                            <button class="btn btn-solid theme-success" type="submit"><i class="fa-solid fa-id-card me-2" aria-hidden="true"></i>Register card</button>
                         </div>
                     {{ form_end(form) }}
                 </div>

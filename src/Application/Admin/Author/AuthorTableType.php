@@ -6,6 +6,7 @@ namespace App\Application\Admin\Author;
 
 use App\Entity\Book\Author;
 use Doctrine\ORM\QueryBuilder;
+use Omines\DataTablesBundle\Adapter\Doctrine\FetchJoinORMAdapter;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORM\SearchCriteriaProvider;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
 use Omines\DataTablesBundle\Column\DateTimeColumn;
@@ -44,22 +45,38 @@ final readonly class AuthorTableType implements DataTableTypeInterface
                 }
                 return $value;
             }])
+            ->add('image', TextColumn::class, ['label' => 'Image', 'globalSearchable' => false, 'render' => function ($_, Author $context) {
+                if ($context->imageSet == null)
+                    return '';
+
+                foreach ($context->imageSet->files as $file) {
+                    $href = $this->urlGenerator->generate('app_image', [
+                        'id' => $file->id,
+                        'dimensions' => '100',
+                    ]);
+                    return "<img src='$href' alt='{$context->aliasSet->getPrimaryAlias()->name}'>";
+                }
+                return '';
+            }])
             ->add('type', TextColumn::class, ['label' => 'Type', 'field' => 'type.label', 'globalSearchable' => false])
             ->add('gender', TextColumn::class, ['label' => 'Gender', 'field' => 'gender.label', 'globalSearchable' => false])
-            ->add('updatedAt', DateTimeColumn::class, ['label' => 'Last updated at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
-            ->add('createdAt', DateTimeColumn::class, ['label' => 'Initial entry at', 'format' => 'Y-m-d H:i:s', 'globalSearchable' => false])
-            ->createAdapter(ORMAdapter::class, [
+            ->add('updatedAt', DateTimeColumn::class, ['label' => 'Updated', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
+            ->add('createdAt', DateTimeColumn::class, ['label' => 'Added', 'format' => 'd M Y, H:i:s', 'globalSearchable' => false])
+            ->createAdapter(FetchJoinORMAdapter::class, [
                 'entity' => Author::class,
                 'query' => [
                     function (QueryBuilder $builder) {
                         $builder
                             ->select('author', 'type', 'gender', 'aliasSet', 'primary', 'alias')
                             ->from(Author::class, 'author')
+                            ->andWhere('author.deletedAt IS NULL')
                             ->leftJoin('author.type', 'type')
                             ->leftJoin('author.gender', 'gender')
                             ->join('author.aliasSet', 'aliasSet')
                             ->join('aliasSet.primary', 'primary')
-                            ->join('primary.alias', 'alias');
+                            ->join('primary.alias', 'alias')
+                            ->leftJoin('author.imageSet', 'imageSet')
+                            ->leftJoin('imageSet.files', 'files');
                     },
                     new SearchCriteriaProvider()
                 ]

@@ -87,6 +87,10 @@
                         {% endfor %}
                     </section>
                 {% endif %}
+
+                <twig:User:PeopleAlsoBorrowed editionId="{{ book.id }}" filters="{{ returnFilters }}" />
+
+                <twig:User:RelatedEditions editionId="{{ book.id }}" filters="{{ returnFilters }}" />
             </div>
         </div>
     </div>
